@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — Auth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0f0f0f;
+    --ink2: #3a3a3a;
+    --ink3: #7a7a7a;
+    --paper: #f7f5f0;
+    --card: #ffffff;
+    --accent: #1a3a2a;
+    --accent-light: #2d6247;
+    --accent-pale: #e8f0ec;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --danger: #c0392b;
+    --success: #1a7a4a;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.06);
+    --shadow-lg: 0 2px 8px rgba(0,0,0,0.10), 0 20px 60px rgba(0,0,0,0.10);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+  }
+
+  /* ── Left panel ── */
+  .left-panel {
+    background: var(--accent);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+  }
+
+  .left-panel::before {
+    content: '';
+    position: absolute;
+    top: -120px; right: -120px;
+    width: 420px; height: 420px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+    pointer-events: none;
+  }
+  .left-panel::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -60px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.03);
+    pointer-events: none;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .brand-icon svg { width: 20px; height: 20px; color: #fff; }
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+  }
+
+  .left-hero {
+    position: relative; z-index: 1;
+  }
+  .left-hero h1 {
+    font-family: var(--font-display);
+    font-size: 42px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    margin-bottom: 20px;
+  }
+  .left-hero h1 span {
+    color: rgba(255,255,255,0.45);
+  }
+  .left-hero p {
+    font-size: 15px;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.65;
+    max-width: 320px;
+    font-weight: 300;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 24px;
+    position: relative; z-index: 1;
+  }
+  .stat {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    flex: 1;
+  }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 2px;
+  }
+  .stat-label {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    font-weight: 400;
+  }
+
+  /* ── Right panel ── */
+  .right-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    background: var(--paper);
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: slideUp 0.5s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Tabs ── */
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    background: #f9f9f9;
+  }
+  .auth-tab {
+    padding: 16px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink3);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .auth-tab.active {
+    color: var(--accent);
+    background: var(--card);
+  }
+  .auth-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+  .auth-tab:hover:not(.active) { color: var(--ink2); }
+
+  /* ── Form body ── */
+  .auth-body {
+    padding: 32px;
+  }
+
+  .form-panel { display: none; }
+  .form-panel.active {
+    display: block;
+    animation: fadeIn 0.3s ease both;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .form-heading {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+  .form-sub {
+    font-size: 13.5px;
+    color: var(--ink3);
+    margin-bottom: 28px;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  /* ── Fields ── */
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink2);
+    margin-bottom: 6px;
+    letter-spacing: 0.1px;
+  }
+
+  .input-wrap {
+    position: relative;
+  }
+  .input-wrap .ico {
+    position: absolute;
+    left: 13px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink3);
+    pointer-events: none;
+    display: flex; align-items: center;
+  }
+  .input-wrap .ico svg { width: 16px; height: 16px; }
+
+  .input-wrap input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .input-wrap input::placeholder { color: #bbb; }
+  .input-wrap input:focus {
+    border-color: var(--accent-light);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(45,98,71,0.12);
+  }
+  .input-wrap input.error {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(192,57,43,0.10);
+  }
+
+  /* Eye toggle for password */
+  .eye-btn {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    cursor: pointer;
+    color: var(--ink3);
+    padding: 2px;
+    display: flex; align-items: center;
+    transition: color 0.2s;
+  }
+  .eye-btn:hover { color: var(--ink2); }
+  .eye-btn svg { width: 16px; height: 16px; }
+
+  .field-error {
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 5px;
+    display: none;
+  }
+  .field-error.show { display: block; }
+
+  /* ── Row ── */
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* ── Forgot link ── */
+  .forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -8px;
+    margin-bottom: 16px;
+  }
+  .forgot-link {
+    font-size: 12.5px;
+    color: var(--accent-light);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .forgot-link:hover { text-decoration: underline; }
+
+  /* ── Submit btn ── */
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .btn-primary:hover {
+    background: var(--accent-light);
+    box-shadow: 0 4px 16px rgba(26,58,42,0.25);
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled {
+    opacity: 0.6; cursor: not-allowed; transform: none;
+  }
+
+  .btn-loader {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Divider ── */
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0;
+    color: var(--ink3);
+    font-size: 12px;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1; height: 1px;
+    background: var(--border);
+  }
+
+  /* ── Role selector ── */
+  .role-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .role-card {
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .role-card input[type="radio"] { display: none; }
+  .role-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-pale);
+  }
+  .role-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--paper);
+    flex-shrink: 0;
+  }
+  .role-icon svg { width: 14px; height: 14px; color: var(--ink2); }
+  .role-card.selected .role-icon { background: rgba(26,58,42,0.12); }
+  .role-card.selected .role-icon svg { color: var(--accent); }
+  .role-text { font-size: 12.5px; font-weight: 500; color: var(--ink2); line-height: 1.3; }
+  .role-sub  { font-size: 11px; color: var(--ink3); font-weight: 400; }
+
+  /* ── OTP panel ── */
+  .otp-panel {
+    text-align: center;
+    padding: 8px 0 16px;
+  }
+  .otp-inputs {
+    display: flex; gap: 10px; justify-content: center;
+    margin: 20px 0;
+  }
+  .otp-inputs input {
+    width: 48px; height: 54px;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    color: var(--accent);
+  }
+  .otp-inputs input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45,98,71,0.12);
+    background: #fff;
+  }
+  .otp-inputs input.filled {
+    border-color: var(--accent);
+    background: var(--accent-pale);
+  }
+  .otp-info {
+    font-size: 13px;
+    color: var(--ink3);
+    margin-bottom: 8px;
+    line-height: 1.6;
+  }
+  .otp-email {
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .resend-link {
+    font-size: 13px; color: var(--accent-light);
+    cursor: pointer; font-weight: 500;
+  }
+  .resend-link:hover { text-decoration: underline; }
+  .timer { color: var(--ink3); font-size: 13px; }
+
+  /* ── Alert banner ── */
+  .alert {
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  .alert.show { display: flex; }
+  .alert-success {
+    background: #e8f5ee;
+    color: var(--success);
+    border: 1px solid rgba(26,122,74,0.2);
+  }
+  .alert-error {
+    background: #fdecea;
+    color: var(--danger);
+    border: 1px solid rgba(192,57,43,0.2);
+  }
+  .alert svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  /* ── Password strength ── */
+  .strength-bar {
+    display: flex; gap: 4px; margin-top: 6px;
+  }
+  .strength-seg {
+    height: 3px; flex: 1; border-radius: 2px;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .strength-label {
+    font-size: 11px; color: var(--ink3); margin-top: 3px;
+    text-align: right;
+  }
+
+  /* ── Footer note ── */
+  .auth-footer {
+    text-align: center;
+    padding: 16px 32px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink3);
+    background: #fafafa;
+  }
+  .auth-footer a { color: var(--accent-light); text-decoration: none; font-weight: 500; }
+  .auth-footer a:hover { text-decoration: underline; }
+
+  /* ── Back btn ── */
+  .back-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--accent-light); font-family: var(--font-body);
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 4px;
+    padding: 0; margin-bottom: 20px;
+  }
+  .back-btn:hover { text-decoration: underline; }
+  .back-btn svg { width: 14px; height: 14px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .left-panel { display: none; }
+    .right-panel { padding: 32px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- LEFT: brand panel -->
+  <div class="left-panel">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+          <path d="M8 21h8M12 17v4"/>
+          <path d="M7 8h2M7 12h2M11 8h6M11 12h6"/>
+        </svg>
+      </div>
+      <span class="brand-name">CoreInventory</span>
+    </div>
+
+    <div class="left-hero">
+      <h1>Stock ops,<br><span>finally</span><br>under control.</h1>
+      <p>Replace scattered registers and spreadsheets with one centralized, real-time inventory system.</p>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">Real-time tracking</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">0</div>
+        <div class="stat-label">Manual registers</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">∞</div>
+        <div class="stat-label">Warehouses</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: auth card -->
+  <div class="right-panel">
+    <div class="auth-card">
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign in</button>
+        <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create account</button>
+      </div>
+
+      <div class="auth-body">
+
+        <!-- ── LOGIN FORM ── -->
+        <div class="form-panel active" id="panel-login">
+          <div class="form-heading">Welcome back</div>
+          <div class="form-sub">Sign in to your CoreInventory workspace.</div>
+
+          <div id="alert-login" class="alert alert-error">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            <span id="alert-login-msg">Invalid email or password.</span>
+          </div>
+
+          <div class="field">
+            <label>Email address</label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg></span>
+              <input type="email" id="login-email" placeholder="you@company.com" autocomplete="email">
+            </div>
+            <div class="field-error" id="err-login-email">Please enter a valid email.</div>
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+              <button class="eye-btn" onclick="toggleEye('login-pass', this)" type="button">
+                <svg id="eye-login-pass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="field-error" id="err-login-pass">Password is required.</div>
+          </div>
+
+          <div class="forgot-row">
+            <span class="forgot-link" onclick="showForgot()">Forgot password?</span>
+          </div>
+
+          <button class="btn-primary" id="btn-login" onclick="doLogin()">Sign in</button>
+        </div>
+
+        <!-- ── SIGNUP FORM ── -->
+        <div class="form-panel" id="panel-signup">
+          <div class="form-heading">Create account</div>
+          <div class="form-sub">Set up your CoreInventory access in seconds.</div>
+
+          <div id="alert-signup" class="alert alert-error">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            <span id="alert-signup-msg">Something went wrong.</span>
+          </div>
+
+
+          <div class="field-row">
+            <div class="field">
+              <label>First name</label>
+              <div class="input-wrap">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <input type="text" id="su-fname" placeholder="Arjun" autocomplete="given-name">
+              </div>
+              <div class="field-error" id="err-su-fname">Required.</div>
+            </div>
+            <div class="field">
+              <label>Last name</label>
+              <div class="input-wrap">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <input type="text" id="su-lname" placeholder="Mehta" autocomplete="family-name">
+              </div>
+              <div class="field-error" id="err-su-lname">Required.</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Work email</label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg></span>
+              <input type="email" id="su-email" placeholder="arjun@company.com" autocomplete="email">
+            </div>
+            <div class="field-error" id="err-su-email">Enter a valid email.</div>
+          </div>
+
+          <div class="field">
+            <label>Your role</label>
+            <div class="role-grid">
+              <label class="role-card selected" id="role-manager" onclick="selectRole('manager')">
+                <input type="radio" name="role" value="manager" checked>
+                <div class="role-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div class="role-text">Manager<div class="role-sub">Full access</div></div>
+              </label>
+              <label class="role-card" id="role-staff" onclick="selectRole('staff')">
+                <input type="radio" name="role" value="staff">
+                <div class="role-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                </div>
+                <div class="role-text">Warehouse Staff<div class="role-sub">Operations only</div></div>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input type="password" id="su-pass" placeholder="Min. 8 characters" oninput="checkStrength(this.value)" autocomplete="new-password">
+              <button class="eye-btn" onclick="toggleEye('su-pass', this)" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="strength-bar">
+              <div class="strength-seg" id="sb1"></div>
+              <div class="strength-seg" id="sb2"></div>
+              <div class="strength-seg" id="sb3"></div>
+              <div class="strength-seg" id="sb4"></div>
+            </div>
+            <div class="strength-label" id="strength-label"></div>
+            <div class="field-error" id="err-su-pass">Minimum 8 characters.</div>
+          </div>
+
+          <div class="field">
+            <label>Confirm password</label>
+            <div class="input-wrap">
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input type="password" id="su-confirm" placeholder="Repeat password" autocomplete="new-password">
+              <button class="eye-btn" onclick="toggleEye('su-confirm', this)" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="field-error" id="err-su-confirm">Passwords do not match.</div>
+          </div>
+
+          <button class="btn-primary" id="btn-signup" onclick="doSignup()">Create account</button>
+        </div>
+
+        <!-- ── FORGOT PASSWORD FORM ── -->
+        <div class="form-panel" id="panel-forgot">
+          <button class="back-btn" onclick="showLogin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+            Back to sign in
+          </button>
+
+          <div id="forgot-step1">
+            <div class="form-heading">Reset password</div>
+            <div class="form-sub">Enter your email and we'll send you a 6-digit OTP.</div>
+
+            <div id="alert-forgot" class="alert alert-error">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+              <span>Email not found.</span>
+            </div>
+
+            <div class="field">
+              <label>Email address</label>
+              <div class="input-wrap">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg></span>
+                <input type="email" id="forgot-email" placeholder="your@email.com">
+              </div>
+              <div class="field-error" id="err-forgot-email">Enter a valid email.</div>
+            </div>
+
+            <button class="btn-primary" onclick="sendOTP()">Send OTP</button>
+          </div>
+
+          <div id="forgot-step2" style="display:none">
+            <div class="otp-panel">
+              <div class="form-heading">Check your email</div>
+              <div class="otp-info" style="margin-top:8px">
+                We sent a 6-digit code to<br>
+                <span class="otp-email" id="otp-dest">—</span>
+              </div>
+              <div class="otp-inputs" id="otp-inputs">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,0)" onkeydown="otpBack(event,0)">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,1)" onkeydown="otpBack(event,1)">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,2)" onkeydown="otpBack(event,2)">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,3)" onkeydown="otpBack(event,3)">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,4)" onkeydown="otpBack(event,4)">
+                <input type="text" maxlength="1" inputmode="numeric" oninput="otpInput(this,5)" onkeydown="otpBack(event,5)">
+              </div>
+
+              <div id="alert-otp" class="alert alert-error" style="text-align:left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+                <span>Incorrect OTP. Try again.</span>
+              </div>
+
+              <div class="timer" id="otp-timer">Resend in <strong id="otp-countdown">60</strong>s</div>
+              <div id="resend-wrap" style="display:none">
+                <span class="resend-link" onclick="sendOTP()">Resend OTP</span>
+              </div>
+
+              <button class="btn-primary" style="margin-top:20px" onclick="verifyOTP()">Verify & continue</button>
+            </div>
+          </div>
+
+          <div id="forgot-step3" style="display:none">
+            <div class="form-heading">New password</div>
+            <div class="form-sub">Choose a strong password for your account.</div>
+
+            <div class="field" style="margin-top:16px">
+              <label>New password</label>
+              <div class="input-wrap">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="new-pass" placeholder="Min. 8 characters" autocomplete="new-password">
+              </div>
+            </div>
+            <div class="field">
+              <label>Confirm new password</label>
+              <div class="input-wrap">
+                <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <input type="password" id="new-pass-confirm" placeholder="Repeat password" autocomplete="new-password">
+              </div>
+              <div class="field-error" id="err-new-pass">Passwords do not match.</div>
+            </div>
+
+            <button class="btn-primary" onclick="resetPassword()">Reset password</button>
+          </div>
+        </div>
+
+      </div><!-- /auth-body -->
+
+      <div class="auth-footer">
+        By continuing, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+      </div>
+
+    </div><!-- /auth-card -->
+  </div><!-- /right-panel -->
+
+</div><!-- /layout -->
+
+<script>
+// ── Tab switching ──
+function switchTab(tab) {
+  ['login','signup'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('panel-'+t).classList.toggle('active', t===tab);
+  });
+  document.getElementById('panel-forgot').classList.remove('active');
+  clearAlerts();
+}
+
+function showForgot() {
+  ['login','signup'].forEach(t => {
+    document.getElementById('tab-'+t).classList.remove('active');
+    document.getElementById('panel-'+t).classList.remove('active');
+  });
+  document.getElementById('panel-forgot').classList.add('active');
+  document.getElementById('forgot-step1').style.display='block';
+  document.getElementById('forgot-step2').style.display='none';
+  document.getElementById('forgot-step3').style.display='none';
+}
+
+function showLogin() {
+  switchTab('login');
+}
+
+function clearAlerts() {
+  document.querySelectorAll('.alert').forEach(a=>a.classList.remove('show'));
+  document.querySelectorAll('.field-error').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('input').forEach(i=>i.classList.remove('error'));
+}
+
+// ── Role selection ──
+function selectRole(r) {
+  document.getElementById('role-manager').classList.toggle('selected', r==='manager');
+  document.getElementById('role-staff').classList.toggle('selected', r==='staff');
+}
+
+// ── Eye toggle ──
+function toggleEye(id, btn) {
+  const inp = document.getElementById(id);
+  const isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  btn.innerHTML = isPass
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+}
+
+// ── Password strength ──
+function checkStrength(v) {
+  let score = 0;
+  if (v.length >= 8) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const colors = ['#c0392b','#e67e22','#f1c40f','#27ae60'];
+  const labels = ['Weak','Fair','Good','Strong'];
+  for (let i=1;i<=4;i++) {
+    const seg = document.getElementById('sb'+i);
+    seg.style.background = i<=score ? colors[score-1] : 'var(--border)';
+  }
+  document.getElementById('strength-label').textContent = v.length ? labels[score-1]||'' : '';
+}
+
+// ── Validation helpers ──
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  if(msg) el.textContent = msg;
+  el.classList.add('show');
+  const inputId = id.replace('err-','');
+  const inp = document.getElementById(inputId);
+  if(inp) inp.classList.add('error');
+  return false;
+}
+function clearErr(id) {
+  document.getElementById(id)?.classList.remove('show');
+  const inputId = id.replace('err-','');
+  document.getElementById(inputId)?.classList.remove('error');
+}
+
+// ── Login ──
+function doLogin() {
+  clearAlerts();
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  let valid = true;
+
+  if (!email || !/\S+@\S+\.\S+/.test(email)) { showErr('err-login-email'); valid=false; }
+  else clearErr('err-login-email');
+  if (!pass) { showErr('err-login-pass'); valid=false; }
+  else clearErr('err-login-pass');
+
+  if (!valid) return;
+
+  const btn = document.getElementById('btn-login');
+  btn.innerHTML = '<span class="btn-loader"></span>Signing in…';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    // Demo: simulate success/failure
+    if (email === 'demo@core.com' && pass === 'password') {
+      btn.innerHTML = '✓ Redirecting to dashboard…'; setTimeout(()=>{ window.location.href='dashboard.html'; }, 800);
+      btn.style.background = 'var(--success)';
+    } else {
+      btn.innerHTML = 'Sign in';
+      btn.disabled = false;
+      document.getElementById('alert-login').classList.add('show');
+    }
+  }, 1200);
+}
+
+// ── Signup ──
+function doSignup() {
+  clearAlerts();
+  const fname   = document.getElementById('su-fname').value.trim();
+  const lname   = document.getElementById('su-lname').value.trim();
+  const email   = document.getElementById('su-email').value.trim();
+  const pass    = document.getElementById('su-pass').value;
+  const confirm = document.getElementById('su-confirm').value;
+  let valid = true;
+
+  if (!fname)  { showErr('err-su-fname'); valid=false; } else clearErr('err-su-fname');
+  if (!lname)  { showErr('err-su-lname'); valid=false; } else clearErr('err-su-lname');
+  if (!email || !/\S+@\S+\.\S+/.test(email)) { showErr('err-su-email'); valid=false; } else clearErr('err-su-email');
+  if (pass.length < 8) { showErr('err-su-pass'); valid=false; } else clearErr('err-su-pass');
+  if (pass !== confirm) { showErr('err-su-confirm'); valid=false; } else clearErr('err-su-confirm');
+
+  if (!valid) return;
+
+  const btn = document.getElementById('btn-signup');
+  btn.innerHTML = '<span class="btn-loader"></span>Creating account…';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.innerHTML = '✓ Account created! Redirecting…';
+    btn.style.background = 'var(--success)';
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+  }, 1400);
+}
+
+// ── Forgot / OTP ──
+let otpTimer;
+function sendOTP() {
+  const email = document.getElementById('forgot-email').value.trim();
+  if (!email || !/\S+@\S+\.\S+/.test(email)) {
+    showErr('err-forgot-email'); return;
+  }
+  clearErr('err-forgot-email');
+  document.getElementById('otp-dest').textContent = email;
+  document.getElementById('forgot-step1').style.display='none';
+  document.getElementById('forgot-step2').style.display='block';
+  document.getElementById('alert-otp').classList.remove('show');
+  // clear otp inputs
+  document.querySelectorAll('#otp-inputs input').forEach(i=>{ i.value=''; i.classList.remove('filled'); });
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(otpTimer);
+  let t = 60;
+  document.getElementById('otp-timer').style.display='block';
+  document.getElementById('resend-wrap').style.display='none';
+  otpTimer = setInterval(()=>{
+    t--;
+    document.getElementById('otp-countdown').textContent=t;
+    if(t<=0){
+      clearInterval(otpTimer);
+      document.getElementById('otp-timer').style.display='none';
+      document.getElementById('resend-wrap').style.display='block';
+    }
+  },1000);
+}
+
+function otpInput(el, idx) {
+  el.value = el.value.replace(/\D/,'');
+  if(el.value) {
+    el.classList.add('filled');
+    const inputs = document.querySelectorAll('#otp-inputs input');
+    if(idx<5) inputs[idx+1].focus();
+  } else { el.classList.remove('filled'); }
+}
+function otpBack(e, idx) {
+  if(e.key==='Backspace') {
+    const inputs = document.querySelectorAll('#otp-inputs input');
+    if(!inputs[idx].value && idx>0) { inputs[idx-1].focus(); inputs[idx-1].value=''; inputs[idx-1].classList.remove('filled'); }
+  }
+}
+
+function verifyOTP() {
+  const inputs = document.querySelectorAll('#otp-inputs input');
+  const code = Array.from(inputs).map(i=>i.value).join('');
+  if(code.length<6){ document.getElementById('alert-otp').classList.add('show'); return; }
+  // demo: 123456 is valid
+  if(code==='123456'){
+    clearInterval(otpTimer);
+    document.getElementById('forgot-step2').style.display='none';
+    document.getElementById('forgot-step3').style.display='block';
+  } else {
+    document.getElementById('alert-otp').classList.add('show');
+  }
+}
+
+function resetPassword() {
+  const np = document.getElementById('new-pass').value;
+  const nc = document.getElementById('new-pass-confirm').value;
+  if(np!==nc||np.length<8){ showErr('err-new-pass','Passwords must match and be 8+ chars.'); return; }
+  clearErr('err-new-pass');
+  const btn = event.target;
+  btn.innerHTML='<span class="btn-loader"></span>Saving…';
+  btn.disabled=true;
+  setTimeout(()=>{
+    btn.innerHTML='✓ Password reset!';
+    btn.style.background='var(--success)';
+    setTimeout(()=>showLogin(),1500);
+  },1200);
+}
+
+// Enter key support
+document.addEventListener('keydown', e=>{
+  if(e.key!=='Enter') return;
+  const lp = document.getElementById('panel-login');
+  const sp = document.getElementById('panel-signup');
+  if(lp.classList.contains('active')) doLogin();
+  else if(sp.classList.contains('active')) doSignup();
+});
+</script>
+</body>
+</html>

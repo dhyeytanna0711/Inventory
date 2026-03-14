@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — Move History</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0f0f;--ink2:#3a3a3a;--ink3:#7a7a7a;--ink4:#b0b0b0;
+  --paper:#f7f5f0;--card:#ffffff;
+  --accent:#1a3a2a;--accent-light:#2d6247;--accent-pale:#e8f0ec;
+  --border:rgba(0,0,0,0.09);--border-strong:rgba(0,0,0,0.15);
+  --danger:#c0392b;--danger-pale:#fdecea;
+  --warn:#d97706;--warn-pale:#fef3c7;
+  --success:#1a7a4a;--success-pale:#e8f5ee;
+  --info:#1a56a0;--info-pale:#e8f0fb;
+  --sidebar:220px;
+  --font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+  --radius:12px;--radius-sm:8px;
+}
+html,body{height:100%;font-family:var(--font-body);background:var(--paper);color:var(--ink);font-size:14px}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sidebar);background:var(--accent);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;z-index:10}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sb-brand-icon{width:32px;height:32px;background:rgba(255,255,255,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.15);flex-shrink:0}
+.sb-brand-icon svg{width:16px;height:16px;color:#fff}
+.sb-brand-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.3px}
+.sb-section{padding:20px 12px 6px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.35);letter-spacing:0.08em;text-transform:uppercase}
+.sb-nav{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:400;color:rgba(255,255,255,0.65);cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.sb-link svg{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.sb-link:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9)}
+.sb-link.active{background:rgba(255,255,255,0.13);color:#fff;font-weight:500}
+.sb-link.active svg{opacity:1}
+.sb-badge{margin-left:auto;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-size:10px;padding:1px 7px;border-radius:20px;font-weight:600}
+.sb-footer{margin-top:auto;padding:12px 8px 16px;border-top:1px solid rgba(255,255,255,0.08)}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;color:#fff}
+.sb-user-role{font-size:11px;color:rgba(255,255,255,0.45)}
+.sb-logout{color:rgba(255,255,255,0.4);background:none;border:none;cursor:pointer;padding:2px;display:flex;align-items:center}
+.sb-logout svg{width:15px;height:15px}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── Top bar ── */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:58px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-0.4px;flex:1}
+
+/* ── Search bar (below topbar) ── */
+.search-bar{background:var(--card);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.search-wrap{position:relative;flex:1;max-width:400px}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3);pointer-events:none}
+.search-input{width:100%;padding:8px 12px 8px 34px;font-family:var(--font-body);font-size:13.5px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--paper);outline:none;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.search-input:focus{border-color:var(--accent-light);box-shadow:0 0 0 3px rgba(45,98,71,.10);background:#fff}
+.search-input::placeholder{color:var(--ink4)}
+
+/* ── View toggle buttons (from mockup - 3 icons) ── */
+.view-btns{display:flex;gap:2px;background:var(--paper);border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:2px}
+.view-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;border-radius:6px;color:var(--ink3);transition:all .15s}
+.view-btn:hover{background:var(--card);color:var(--ink)}
+.view-btn.active{background:var(--card);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.view-btn svg{width:16px;height:16px}
+
+/* ── Filter chips ── */
+.filter-bar{background:var(--card);border-bottom:1px solid var(--border);padding:8px 24px;display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+.chip{padding:4px 12px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;border:1px solid var(--border-strong);background:transparent;color:var(--ink3);transition:all .15s;font-family:var(--font-body)}
+.chip:hover{border-color:var(--accent-light);color:var(--accent)}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filter-sep{width:1px;height:20px;background:var(--border-strong)}
+.filter-select{padding:5px 10px;border-radius:var(--radius-sm);font-size:12.5px;font-family:var(--font-body);border:1px solid var(--border-strong);background:var(--card);color:var(--ink2);outline:none;cursor:pointer}
+
+/* ── Content ── */
+.content{flex:1;overflow-y:auto;padding:0}
+
+/* ── LIST VIEW ── */
+#list-view{display:block}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  padding:10px 16px;font-size:11.5px;font-weight:600;color:var(--ink3);
+  text-align:left;text-transform:uppercase;letter-spacing:.05em;
+  background:#fafafa;border-bottom:1px solid var(--border);
+  white-space:nowrap;position:sticky;top:0;z-index:1
+}
+thead th:first-child{padding-left:24px}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+tbody tr:hover{background:#f9f9f9}
+
+/* ── IN/OUT row coloring (key feature from mockup) ── */
+tbody tr.move-in  td.ref-cell{color:var(--success);font-weight:600}
+tbody tr.move-out td.ref-cell{color:var(--danger);font-weight:600}
+tbody tr.move-in:hover  { background: rgba(26,122,74,0.04); }
+tbody tr.move-out:hover { background: rgba(192,57,43,0.04); }
+
+tbody td{padding:11px 16px;font-size:13.5px;color:var(--ink2);vertical-align:middle}
+tbody td:first-child{padding-left:24px}
+
+/* reference cell */
+.ref-cell{font-family:var(--font-display);font-size:13px;font-weight:600;letter-spacing:-0.2px}
+.ref-in  { color: var(--success) !important; }
+.ref-out { color: var(--danger)  !important; }
+.ref-int { color: var(--warn)    !important; }
+.ref-adj { color: var(--ink3)    !important; }
+
+/* contact cell */
+.contact-cell{color:var(--accent-light);font-weight:500;font-size:13px}
+
+/* location pill */
+.loc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:500;background:var(--paper);border:1px solid var(--border-strong);color:var(--ink2)}
+.loc-vendor{background:#f0f4ff;border-color:#c7d2fe;color:#3730a3}
+.loc-customer{background:#fdf4ff;border-color:#e9d5ff;color:#7e22ce}
+
+/* qty cell */
+.qty-in  {color:var(--success);font-weight:600;font-family:var(--font-display)}
+.qty-out {color:var(--danger); font-weight:600;font-family:var(--font-display)}
+.qty-int {color:var(--warn);   font-weight:600;font-family:var(--font-display)}
+
+/* status badge */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.badge-done  {background:var(--success-pale);color:var(--success)}.badge-done::before  {background:var(--success)}
+.badge-ready {background:var(--info-pale);   color:var(--info)   }.badge-ready::before {background:var(--info)}
+.badge-wait  {background:var(--warn-pale);   color:var(--warn)   }.badge-wait::before  {background:var(--warn)}
+.badge-draft {background:#f0f0f0;            color:#666          }.badge-draft::before {background:#999}
+
+/* type tag */
+.type-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.type-in  {background:var(--success-pale);color:var(--success)}
+.type-out {background:var(--danger-pale); color:var(--danger) }
+.type-int {background:var(--warn-pale);   color:var(--warn)   }
+.type-adj {background:#f0f0f0;            color:#555          }
+
+/* ── KANBAN VIEW ── */
+#kanban-view{display:none;padding:20px 24px;overflow-x:auto}
+.kanban-board{display:flex;gap:14px;min-width:max-content}
+.kanban-col{width:260px;flex-shrink:0}
+.kanban-col-head{padding:10px 14px;border-radius:var(--radius-sm);font-family:var(--font-display);font-size:12.5px;font-weight:700;letter-spacing:.03em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.kcol-ready .kanban-col-head{background:var(--info-pale);color:var(--info)}
+.kcol-done  .kanban-col-head{background:var(--success-pale);color:var(--success)}
+.kcol-wait  .kanban-col-head{background:var(--warn-pale);color:var(--warn)}
+.kcol-draft .kanban-col-head{background:#f0f0f0;color:#555}
+.k-count{font-size:11px;font-weight:600;opacity:.75}
+.kanban-cards{display:flex;flex-direction:column;gap:8px}
+.kanban-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:13px 14px;cursor:pointer;transition:box-shadow .2s,transform .15s}
+.kanban-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.08);transform:translateY(-1px)}
+.kc-ref{font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:4px}
+.kc-contact{font-size:12px;color:var(--accent-light);font-weight:500;margin-bottom:8px}
+.kc-route{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink3);margin-bottom:8px}
+.kc-route svg{width:12px;height:12px;flex-shrink:0}
+.kc-qty{font-size:12px;font-weight:600;margin-bottom:6px}
+.kc-date{font-size:11px;color:var(--ink4)}
+.kc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+
+/* ── NEW button ── */
+.new-btn{display:flex;align-items:center;gap:6px;padding:7px 16px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font-display);font-size:13px;font-weight:600;cursor:pointer;letter-spacing:.2px;transition:background .15s}
+.new-btn:hover{background:var(--accent-light)}
+
+/* ── Export btn ── */
+.export-btn{display:flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border-strong);background:var(--card);color:var(--ink2);border-radius:var(--radius-sm);font-family:var(--font-body);font-size:12.5px;font-weight:500;cursor:pointer;transition:background .15s}
+.export-btn:hover{background:var(--paper)}
+.export-btn svg{width:14px;height:14px}
+
+/* ── Stats row ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.stat-cell{background:var(--card);padding:12px 24px;display:flex;align-items:center;gap:10px}
+.stat-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.stat-icon svg{width:15px;height:15px}
+.stat-num{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1}
+.stat-lbl{font-size:11px;color:var(--ink3);margin-top:1px}
+
+/* ── Empty ── */
+.empty-state{padding:60px 24px;text-align:center;color:var(--ink3)}
+.empty-state svg{width:48px;height:48px;opacity:.2;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h2M7 12h2M11 8h6M11 12h6"/></svg></div>
+    <span class="sb-brand-name">CoreInventory</span>
+  </div>
+  <div class="sb-section">Main</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+    <a class="sb-link" href="products.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12"/></svg>Products</a>
+  </div>
+  <div class="sb-section">Operations</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="receipts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><path d="M7 7h.01"/></svg>Receipts<span class="sb-badge">3</span></a>
+    <a class="sb-link" href="delivery.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Delivery Orders<span class="sb-badge">5</span></a>
+    <a class="sb-link" href="adjustments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-14 14-4-4z"/><path d="M8.5 16.5 4 20l4-4"/></svg>Adjustments</a>
+    <a class="sb-link active" href="movehistory.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Move History</a>
+  </div>
+  <div class="sb-section">Configuration</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="warehouse.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>Warehouse</a>
+    <a class="sb-link" href="location.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Locations</a>
+  </div>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <div class="sb-avatar">AM</div>
+      <div class="sb-user-info"><div class="sb-user-name">Arjun Mehta</div><div class="sb-user-role">Inventory Manager</div></div>
+      <button class="sb-logout" onclick="window.location.href='index.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Top bar — matches mockup: NEW button + title + view icons -->
+  <div class="topbar">
+    <button class="new-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="width:14px;height:14px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New
+    </button>
+    <div class="topbar-title" style="margin-left:12px">Move History</div>
+
+    <!-- 3 view toggle icons from mockup -->
+    <div class="view-btns">
+      <!-- Search / filter icon -->
+      <button class="view-btn" id="btn-search-toggle" onclick="toggleSearch()" title="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </button>
+      <!-- List view icon -->
+      <button class="view-btn active" id="btn-list" onclick="setView('list')" title="List view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+      <!-- Kanban view icon -->
+      <button class="view-btn" id="btn-kanban" onclick="setView('kanban')" title="Kanban view">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+      </button>
+    </div>
+    <button class="export-btn" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export CSV
+    </button>
+  </div>
+
+  <!-- Search bar (toggleable) -->
+  <div class="search-bar" id="search-bar" style="display:none">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input class="search-input" id="search-ref" placeholder="Search by reference…" oninput="applyFilters()">
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <input class="search-input" id="search-contact" placeholder="Search by contact…" oninput="applyFilters()">
+    </div>
+    <div class="filter-sep"></div>
+    <select class="filter-select" id="filter-wh" onchange="applyFilters()">
+      <option value="">All Warehouses</option>
+      <option>Main Warehouse</option><option>Production Floor</option><option>Warehouse 2</option>
+    </select>
+    <select class="filter-select" id="filter-date" onchange="applyFilters()">
+      <option value="">All Dates</option>
+      <option value="today">Today</option>
+      <option value="week">This Week</option>
+      <option value="month">This Month</option>
+    </select>
+  </div>
+
+  <!-- Filter chips -->
+  <div class="filter-bar">
+    <span style="font-size:12px;font-weight:600;color:var(--ink3)">Type:</span>
+    <span class="chip active" onclick="setChip(this,'all')">All</span>
+    <span class="chip" onclick="setChip(this,'in')">
+      <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--success);margin-right:4px;vertical-align:middle"></span>IN (Receipts)
+    </span>
+    <span class="chip" onclick="setChip(this,'out')">
+      <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin-right:4px;vertical-align:middle"></span>OUT (Deliveries)
+    </span>
+    <span class="chip" onclick="setChip(this,'int')">
+      <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:4px;vertical-align:middle"></span>Internal
+    </span>
+    <span class="chip" onclick="setChip(this,'adj')">Adjustments</span>
+    <div class="filter-sep"></div>
+    <span style="font-size:12px;font-weight:600;color:var(--ink3)">Status:</span>
+    <span class="chip" onclick="setStatusChip(this,'')">All</span>
+    <span class="chip" onclick="setStatusChip(this,'Ready')">Ready</span>
+    <span class="chip" onclick="setStatusChip(this,'Done')">Done</span>
+    <span class="chip" onclick="setStatusChip(this,'Waiting')">Waiting</span>
+    <span style="margin-left:auto;font-size:12px;color:var(--ink3)"><b id="visible-count">0</b> moves</span>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-cell">
+      <div class="stat-icon" style="background:var(--success-pale)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+      <div><div class="stat-num" id="stat-in" style="color:var(--success)">0</div><div class="stat-lbl">IN Moves</div></div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-icon" style="background:var(--danger-pale)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg></div>
+      <div><div class="stat-num" id="stat-out" style="color:var(--danger)">0</div><div class="stat-lbl">OUT Moves</div></div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-icon" style="background:var(--warn-pale)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg></div>
+      <div><div class="stat-num" id="stat-int" style="color:var(--warn)">0</div><div class="stat-lbl">Transfers</div></div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-icon" style="background:#f0f0f0"><svg viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-14 14-4-4z"/></svg></div>
+      <div><div class="stat-num" id="stat-adj" style="color:var(--ink3)">0</div><div class="stat-lbl">Adjustments</div></div>
+    </div>
+  </div>
+
+  <!-- Views -->
+  <div class="content">
+
+    <!-- LIST VIEW -->
+    <div id="list-view">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:32px"><input type="checkbox" id="chk-all" onchange="document.querySelectorAll('.row-chk').forEach(c=>c.checked=this.checked)"></th>
+              <th>Reference</th>
+              <th>Date</th>
+              <th>Contact</th>
+              <th>Product</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Quantity</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="move-tbody"></tbody>
+        </table>
+        <div id="empty-state" class="empty-state" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <p>No moves found matching your filters.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- KANBAN VIEW -->
+    <div id="kanban-view">
+      <div class="kanban-board">
+        <div class="kanban-col kcol-ready">
+          <div class="kanban-col-head">Ready <span class="k-count" id="k-count-ready">0</span></div>
+          <div class="kanban-cards" id="k-ready"></div>
+        </div>
+        <div class="kanban-col kcol-wait">
+          <div class="kanban-col-head">Waiting <span class="k-count" id="k-count-wait">0</span></div>
+          <div class="kanban-cards" id="k-wait"></div>
+        </div>
+        <div class="kanban-col kcol-done">
+          <div class="kanban-col-head">Done <span class="k-count" id="k-count-done">0</span></div>
+          <div class="kanban-cards" id="k-done"></div>
+        </div>
+        <div class="kanban-col kcol-draft">
+          <div class="kanban-col-head">Draft <span class="k-count" id="k-count-draft">0</span></div>
+          <div class="kanban-cards" id="k-draft"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+// Each entry = one product line in a move.
+// Multiple rows can share the same reference (one ref, multiple products)
+const MOVES = [
+  // ─ IN Moves (green) — Receipts ─
+  { ref:'WH/IN/0001', type:'in', date:'14/03/2026', contact:'Steel Corp Ltd',      product:'Steel Rods 10mm',    from:'Vendor',           to:'WH/Stock1',     qty:100,  unit:'kg',  status:'Ready'   },
+  { ref:'WH/IN/0001', type:'in', date:'14/03/2026', contact:'Steel Corp Ltd',      product:'Iron Bolts M8',      from:'Vendor',           to:'WH/Stock1',     qty:500,  unit:'pcs', status:'Ready'   },
+  { ref:'WH/IN/0002', type:'in', date:'13/03/2026', contact:'Aluminium Works',     product:'Aluminium Sheets',   from:'Vendor',           to:'WH/Stock2',     qty:200,  unit:'pcs', status:'Done'    },
+  { ref:'WH/IN/0003', type:'in', date:'12/03/2026', contact:'Copper Traders',      product:'Copper Wire 2.5mm',  from:'Vendor',           to:'WH/Stock1',     qty:50,   unit:'m',   status:'Done'    },
+  { ref:'WH/IN/0004', type:'in', date:'11/03/2026', contact:'FastFix Supplies',    product:'Rubber Gaskets',     from:'Vendor',           to:'WH/Stock1',     qty:300,  unit:'pcs', status:'Waiting' },
+  { ref:'WH/IN/0005', type:'in', date:'10/03/2026', contact:'PVC Masters India',   product:'PVC Pipes 20mm',     from:'Vendor',           to:'WH/Stock1',     qty:200,  unit:'m',   status:'Ready'   },
+  { ref:'WH/IN/0005', type:'in', date:'10/03/2026', contact:'PVC Masters India',   product:'Plastic Casing B',   from:'Vendor',           to:'WH/Stock1',     qty:80,   unit:'pcs', status:'Ready'   },
+
+  // ─ OUT Moves (red) — Deliveries ─
+  { ref:'WH/OUT/0001', type:'out', date:'14/03/2026', contact:'Sharma Enterprises', product:'Steel Rods 10mm',   from:'WH/Stock1',        to:'Customer',      qty:20,   unit:'kg',  status:'Ready'   },
+  { ref:'WH/OUT/0001', type:'out', date:'14/03/2026', contact:'Sharma Enterprises', product:'Iron Bolts M8',     from:'WH/Stock1',        to:'Customer',      qty:200,  unit:'pcs', status:'Ready'   },
+  { ref:'WH/OUT/0001', type:'out', date:'14/03/2026', contact:'Sharma Enterprises', product:'Rubber Gaskets',    from:'WH/Stock1',        to:'Customer',      qty:50,   unit:'pcs', status:'Ready'   },
+  { ref:'WH/OUT/0002', type:'out', date:'13/03/2026', contact:'Patel Construction', product:'PVC Pipes 20mm',    from:'WH/Stock1',        to:'Customer',      qty:100,  unit:'m',   status:'Waiting' },
+  { ref:'WH/OUT/0003', type:'out', date:'12/03/2026', contact:'Gujarat Industries', product:'Aluminium Sheets',  from:'WH/Stock2',        to:'Customer',      qty:50,   unit:'pcs', status:'Done'    },
+  { ref:'WH/OUT/0004', type:'out', date:'11/03/2026', contact:'Mehta Traders',      product:'Copper Wire 2.5mm', from:'WH/Stock1',        to:'Customer',      qty:20,   unit:'m',   status:'Done'    },
+
+  // ─ Internal Transfers (amber) ─
+  { ref:'WH/INT/0001', type:'int', date:'14/03/2026', contact:'Arjun Mehta',        product:'Steel Rods 10mm',   from:'WH/Stock1',        to:'Production Rack', qty:30, unit:'kg',  status:'Done'    },
+  { ref:'WH/INT/0001', type:'int', date:'14/03/2026', contact:'Arjun Mehta',        product:'Copper Wire 2.5mm', from:'WH/Stock1',        to:'Production Rack', qty:10, unit:'m',   status:'Done'    },
+  { ref:'WH/INT/0002', type:'int', date:'12/03/2026', contact:'Raj Kumar',          product:'PVC Pipes 20mm',    from:'WH/Stock2',        to:'WH/Stock1',     qty:100,  unit:'m',   status:'Done'    },
+
+  // ─ Adjustments (gray) ─
+  { ref:'WH/ADJ/0001', type:'adj', date:'14/03/2026', contact:'Arjun Mehta',        product:'Steel Rods 10mm',   from:'WH/Stock1',        to:'WH/Stock1',     qty:-3,   unit:'kg',  status:'Done'    },
+  { ref:'WH/ADJ/0002', type:'adj', date:'13/03/2026', contact:'Raj Kumar',          product:'Iron Bolts M8',     from:'WH/Stock1',        to:'WH/Stock1',     qty:20,   unit:'pcs', status:'Done'    },
+  { ref:'WH/ADJ/0003', type:'adj', date:'11/03/2026', contact:'Priya Singh',        product:'Plastic Casing B',  from:'WH/Stock1',        to:'WH/Stock1',     qty:-15,  unit:'pcs', status:'Done'    },
+];
+
+let currentType   = 'all';
+let currentStatus = '';
+let currentView   = 'list';
+
+// ── badge/class maps ───────────────────────────────────────────
+const badgeClass  = { Ready:'badge-ready', Done:'badge-done', Waiting:'badge-wait', Draft:'badge-draft' };
+const refClass    = { in:'ref-in', out:'ref-out', int:'ref-int', adj:'ref-adj' };
+const typeLabel   = { in:'IN', out:'OUT', int:'INT', adj:'ADJ' };
+const typeTagCls  = { in:'type-in', out:'type-out', int:'type-int', adj:'type-adj' };
+const qtyClass    = { in:'qty-in', out:'qty-out', int:'qty-int', adj:'qty-int' };
+
+// ── filter & render ────────────────────────────────────────────
+function applyFilters() {
+  const refQ     = document.getElementById('search-ref').value.toLowerCase();
+  const conQ     = document.getElementById('search-contact').value.toLowerCase();
+  const whFilter = document.getElementById('filter-wh').value;
+
+  const filtered = MOVES.filter(m => {
+    if (currentType !== 'all' && m.type !== currentType) return false;
+    if (currentStatus && m.status !== currentStatus) return false;
+    if (refQ && !m.ref.toLowerCase().includes(refQ) && !m.product.toLowerCase().includes(refQ)) return false;
+    if (conQ && !m.contact.toLowerCase().includes(conQ)) return false;
+    if (whFilter && !m.from.includes(whFilter.replace('Main Warehouse','WH/Stock1').replace('Production Floor','Production Rack').replace('Warehouse 2','WH/Stock2'))
+        && !m.to.includes(whFilter.replace('Main Warehouse','WH/Stock1').replace('Production Floor','Production Rack').replace('Warehouse 2','WH/Stock2'))) {
+      // loose filter — skip strict WH filtering for demo
+    }
+    return true;
+  });
+
+  renderList(filtered);
+  renderKanban(filtered);
+  updateStats(filtered);
+  document.getElementById('visible-count').textContent = filtered.length;
+}
+
+function renderList(data) {
+  const tbody = document.getElementById('move-tbody');
+  tbody.innerHTML = '';
+
+  if (!data.length) {
+    document.getElementById('empty-state').style.display = 'block';
+    return;
+  }
+  document.getElementById('empty-state').style.display = 'none';
+
+  // group consecutive same-ref rows for visual grouping
+  data.forEach((m, idx) => {
+    const tr = document.createElement('tr');
+    tr.className = m.type === 'in' ? 'move-in' : m.type === 'out' ? 'move-out' : '';
+
+    // Location pill helper
+    const locPill = (loc) => {
+      if (loc === 'Vendor')   return `<span class="loc-pill loc-vendor">Vendor</span>`;
+      if (loc === 'Customer') return `<span class="loc-pill loc-customer">Customer</span>`;
+      return `<span class="loc-pill">${loc}</span>`;
+    };
+
+    // Quantity display
+    const qtyNum  = Math.abs(m.qty);
+    const qtySign = m.type === 'in' ? '+' : m.qty < 0 ? '−' : '';
+    const qtyStr  = `${qtySign}${qtyNum} ${m.unit}`;
+
+    tr.innerHTML = `
+      <td><input type="checkbox" class="row-chk"></td>
+      <td><span class="ref-cell ${refClass[m.type]}">${m.ref}</span>
+          <span class="type-tag ${typeTagCls[m.type]}" style="margin-left:6px">${typeLabel[m.type]}</span></td>
+      <td style="color:var(--ink3);font-size:13px">${m.date}</td>
+      <td class="contact-cell">${m.contact}</td>
+      <td style="font-weight:500;color:var(--ink)">${m.product}</td>
+      <td>${locPill(m.from)}</td>
+      <td>${locPill(m.to)}</td>
+      <td class="${qtyClass[m.type]}">${qtyStr}</td>
+      <td><span class="badge ${badgeClass[m.status]||'badge-draft'}">${m.status}</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderKanban(data) {
+  const cols  = { Ready:[], Done:[], Waiting:[], Draft:[] };
+  // Group by reference first
+  const refs  = {};
+  data.forEach(m => {
+    if (!refs[m.ref]) refs[m.ref] = { ...m, products: [] };
+    refs[m.ref].products.push({ name: m.product, qty: m.qty, unit: m.unit });
+  });
+  Object.values(refs).forEach(r => {
+    (cols[r.status] || cols['Draft']).push(r);
+  });
+
+  ['Ready','Done','Waiting','Draft'].forEach(s => {
+    const key = s.toLowerCase().replace('waiting','wait');
+    const container = document.getElementById('k-' + key);
+    const countEl   = document.getElementById('k-count-' + key);
+    container.innerHTML = '';
+    countEl.textContent = cols[s].length;
+
+    cols[s].forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'kanban-card';
+      const typeColor = r.type === 'in' ? 'var(--success)' : r.type === 'out' ? 'var(--danger)' : r.type === 'int' ? 'var(--warn)' : 'var(--ink3)';
+      const prodList = r.products.slice(0,2).map(p => `${p.name} (${Math.abs(p.qty)} ${p.unit})`).join('<br>');
+      const more = r.products.length > 2 ? `<span style="color:var(--ink3);font-size:11px">+${r.products.length-2} more</span>` : '';
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+          <div class="kc-ref" style="color:${typeColor}">${r.ref}</div>
+          <span class="type-tag ${typeTagCls[r.type]}">${typeLabel[r.type]}</span>
+        </div>
+        <div class="kc-contact">${r.contact}</div>
+        <div class="kc-route">
+          <span style="color:var(--ink3);font-size:12px">${r.from}</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <span style="color:var(--ink3);font-size:12px">${r.to}</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink2);line-height:1.6;margin-bottom:4px">${prodList}${more}</div>
+        <div class="kc-foot">
+          <span class="kc-date">${r.date}</span>
+          <span class="badge ${badgeClass[r.status]||'badge-draft'}" style="font-size:10.5px;padding:2px 7px">${r.status}</span>
+        </div>`;
+      container.appendChild(card);
+    });
+  });
+}
+
+function updateStats(data) {
+  document.getElementById('stat-in').textContent  = data.filter(m=>m.type==='in').length;
+  document.getElementById('stat-out').textContent = data.filter(m=>m.type==='out').length;
+  document.getElementById('stat-int').textContent = data.filter(m=>m.type==='int').length;
+  document.getElementById('stat-adj').textContent = data.filter(m=>m.type==='adj').length;
+}
+
+// ── chip filters ───────────────────────────────────────────────
+function setChip(el, type) {
+  el.closest('.filter-bar').querySelectorAll('.chip').forEach(c => {
+    if (['All','IN (Receipts)','OUT (Deliveries)','Internal','Adjustments'].some(t => c.textContent.includes(t.split(' ')[0]))) c.classList.remove('active');
+  });
+  el.classList.add('active');
+  currentType = type;
+  applyFilters();
+}
+
+function setStatusChip(el, status) {
+  el.closest('.filter-bar').querySelectorAll('.chip').forEach(c => {
+    if (['All','Ready','Done','Waiting'].includes(c.textContent.trim())) c.classList.remove('active');
+  });
+  el.classList.add('active');
+  currentStatus = status;
+  applyFilters();
+}
+
+// ── view toggle ────────────────────────────────────────────────
+function setView(v) {
+  currentView = v;
+  document.getElementById('list-view').style.display   = v==='list'   ? 'block' : 'none';
+  document.getElementById('kanban-view').style.display = v==='kanban' ? 'block' : 'none';
+  document.getElementById('btn-list').classList.toggle('active',   v==='list');
+  document.getElementById('btn-kanban').classList.toggle('active', v==='kanban');
+}
+
+// ── search bar toggle ──────────────────────────────────────────
+function toggleSearch() {
+  const bar = document.getElementById('search-bar');
+  const visible = bar.style.display !== 'none';
+  bar.style.display = visible ? 'none' : 'flex';
+  document.getElementById('btn-search-toggle').classList.toggle('active', !visible);
+  if (!visible) document.getElementById('search-ref').focus();
+}
+
+// ── CSV export ────────────────────────────────────────────────
+function exportCSV() {
+  const rows = [...document.querySelectorAll('#move-tbody tr')];
+  const headers = ['Reference','Date','Contact','Product','From','To','Quantity','Status'];
+  const csv = [headers.join(',')];
+  rows.forEach(tr => {
+    const cells = [...tr.querySelectorAll('td')].slice(1);
+    csv.push(cells.map(td => '"' + td.textContent.trim().replace(/"/g,'""') + '"').join(','));
+  });
+  const blob = new Blob([csv.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'move_history.csv'; a.click();
+}
+
+// ── init ──────────────────────────────────────────────────────
+applyFilters();
+</script>
+</body>
+</html>

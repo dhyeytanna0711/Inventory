@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0f0f;--ink2:#3a3a3a;--ink3:#7a7a7a;--ink4:#b0b0b0;
+  --paper:#f7f5f0;--card:#ffffff;
+  --accent:#1a3a2a;--accent-light:#2d6247;--accent-pale:#e8f0ec;
+  --border:rgba(0,0,0,0.09);--border-strong:rgba(0,0,0,0.15);
+  --danger:#c0392b;--danger-pale:#fdecea;
+  --warn:#d97706;--warn-pale:#fef3c7;
+  --success:#1a7a4a;--success-pale:#e8f5ee;
+  --info:#1a56a0;--info-pale:#e8f0fb;
+  --sidebar:220px;
+  --font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 16px rgba(0,0,0,0.05);
+}
+html,body{height:100%;font-family:var(--font-body);background:var(--paper);color:var(--ink);font-size:14px}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:var(--sidebar);background:var(--accent);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;z-index:10}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sb-brand-icon{width:32px;height:32px;background:rgba(255,255,255,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.15);flex-shrink:0}
+.sb-brand-icon svg{width:16px;height:16px;color:#fff}
+.sb-brand-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.3px}
+.sb-section{padding:20px 12px 6px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.35);letter-spacing:0.08em;text-transform:uppercase}
+.sb-nav{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:400;color:rgba(255,255,255,0.65);cursor:pointer;text-decoration:none;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+.sb-link svg{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.sb-link:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9)}
+.sb-link.active{background:rgba(255,255,255,0.13);color:#fff;font-weight:500}
+.sb-link.active svg{opacity:1}
+.sb-badge{margin-left:auto;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-size:10px;padding:1px 7px;border-radius:20px;font-weight:600}
+.sb-footer{margin-top:auto;padding:12px 8px 16px;border-top:1px solid rgba(255,255,255,0.08)}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .15s}
+.sb-user:hover{background:rgba(255,255,255,0.08)}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-role{font-size:11px;color:rgba(255,255,255,0.45)}
+.sb-logout{color:rgba(255,255,255,0.4);background:none;border:none;cursor:pointer;padding:2px;display:flex;align-items:center}
+.sb-logout:hover{color:rgba(255,255,255,0.8)}
+.sb-logout svg{width:15px;height:15px}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.topbar-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-0.4px;flex:1}
+.content{flex:1;overflow-y:auto;padding:24px 28px}
+
+/* ── Period selector ── */
+.period-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.period-label{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+.period-chips{display:flex;gap:4px}
+.period-chip{padding:5px 13px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;border:1px solid var(--border-strong);background:transparent;color:var(--ink3);transition:all .15s;font-family:var(--font-body)}
+.period-chip:hover{border-color:var(--accent-light);color:var(--accent)}
+.period-chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ── KPI grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;transition:box-shadow .2s,transform .2s;cursor:default}
+.kpi-card:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+.kpi-card.green::before{background:var(--success)}
+.kpi-card.red::before{background:var(--danger)}
+.kpi-card.warn::before{background:var(--warn)}
+.kpi-card.blue::before{background:var(--info)}
+.kpi-card.gray::before{background:#888}
+.kpi-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.kpi-icon svg{width:18px;height:18px}
+.kpi-icon.green{background:var(--success-pale);color:var(--success)}
+.kpi-icon.red{background:var(--danger-pale);color:var(--danger)}
+.kpi-icon.warn{background:var(--warn-pale);color:var(--warn)}
+.kpi-icon.blue{background:var(--info-pale);color:var(--info)}
+.kpi-icon.gray{background:#f0f0f0;color:#666}
+.kpi-num{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--ink);line-height:1;margin-bottom:4px}
+.kpi-label{font-size:12px;color:var(--ink3);font-weight:400}
+
+/* ── Chart grid ── */
+.chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-grid-21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.chart-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--border)}
+.chart-title{font-family:var(--font-display);font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:-0.2px}
+.chart-sub{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.chart-body{padding:16px 20px}
+.chart-body canvas{max-height:220px}
+
+/* ── Stock bars (custom) ── */
+.stock-bar-list{padding:4px 20px 16px}
+.stock-bar-item{margin-bottom:12px}
+.stock-bar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.stock-bar-name{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.stock-bar-qty{font-size:12.5px;color:var(--ink3);font-family:monospace}
+.stock-bar-track{height:7px;background:var(--paper);border-radius:4px;overflow:hidden;border:1px solid var(--border)}
+.stock-bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.fill-ok{background:var(--success)}
+.fill-low{background:var(--warn)}
+.fill-out{background:var(--danger)}
+
+/* ── Delivery donut legend ── */
+.donut-wrap{display:flex;align-items:center;gap:24px;padding:16px 20px}
+.donut-canvas{width:140px!important;height:140px!important;flex-shrink:0}
+.donut-legend{display:flex;flex-direction:column;gap:10px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:13px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-val{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);line-height:1}
+.legend-lbl{font-size:11px;color:var(--ink3)}
+
+/* ── Alert list ── */
+.alert-list{padding:4px 0 8px}
+.alert-row{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.alert-row:last-child{border-bottom:none}
+.alert-row:hover{background:#fafafa}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.alert-dot.out{background:var(--danger)}
+.alert-dot.low{background:var(--warn)}
+.alert-info{flex:1;min-width:0}
+.alert-name{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert-meta{font-size:11.5px;color:var(--ink3);margin-top:1px}
+.alert-qty{font-size:13px;font-weight:600;flex-shrink:0}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{padding:9px 16px;font-size:11px;font-weight:600;color:var(--ink3);text-align:left;text-transform:uppercase;letter-spacing:.05em;background:#fafafa;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#fafafa}
+tbody td{padding:10px 16px;font-size:13.5px;color:var(--ink2);vertical-align:middle}
+.td-bold{font-weight:500;color:var(--ink)}
+.td-mono{font-family:monospace;font-size:12px;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.badge-done{background:var(--success-pale);color:var(--success)}.badge-done::before{background:var(--success)}
+.badge-ready{background:var(--info-pale);color:var(--info)}.badge-ready::before{background:var(--info)}
+.badge-wait{background:var(--warn-pale);color:var(--warn)}.badge-wait::before{background:var(--warn)}
+.badge-draft{background:#f0f0f0;color:#666}.badge-draft::before{background:#999}
+.badge-ok{background:var(--success-pale);color:var(--success)}
+.badge-low{background:var(--warn-pale);color:var(--warn)}
+.badge-out{background:var(--danger-pale);color:var(--danger)}
+
+/* ── Skeleton loader ── */
+.skeleton{background:linear-gradient(90deg,#f0f0f0 25%,#e0e0e0 50%,#f0f0f0 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:6px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ── Quick actions ── */
+.qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.qa-btn{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:13px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;transition:all .2s;text-decoration:none}
+.qa-btn:hover{border-color:var(--accent-light);box-shadow:var(--shadow);transform:translateY(-1px)}
+.qa-icon{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.qa-icon svg{width:17px;height:17px}
+.qa-label{font-size:12px;font-weight:500;color:var(--ink2);text-align:center;line-height:1.3}
+
+/* ── API status indicator ── */
+.api-badge{display:flex;align-items:center;gap:5px;font-size:11.5px;padding:4px 10px;border-radius:20px;font-weight:500}
+.api-badge.live{background:var(--success-pale);color:var(--success)}
+.api-badge.mock{background:var(--warn-pale);color:var(--warn)}
+.api-dot{width:6px;height:6px;border-radius:50%}
+.live .api-dot{background:var(--success)}
+.mock .api-dot{background:var(--warn)}
+
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-brand">
+    <div class="sb-brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h2M7 12h2M11 8h6M11 12h6"/></svg></div>
+    <span class="sb-brand-name">CoreInventory</span>
+  </div>
+  <div class="sb-section">Main</div>
+  <div class="sb-nav">
+    <a class="sb-link active" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+    <a class="sb-link" href="products.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12"/></svg>Products</a>
+  </div>
+  <div class="sb-section">Operations</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="receipts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><path d="M7 7h.01"/></svg>Receipts<span class="sb-badge">3</span></a>
+    <a class="sb-link" href="delivery.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Delivery Orders<span class="sb-badge">5</span></a>
+    <a class="sb-link" href="adjustments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-14 14-4-4z"/><path d="M8.5 16.5 4 20l4-4"/></svg>Adjustments</a>
+    <a class="sb-link" href="movehistory.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Move History</a>
+  </div>
+  <div class="sb-section">Configuration</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="warehouse.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>Warehouse</a>
+    <a class="sb-link" href="location.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Locations</a>
+  </div>
+  <div class="sb-footer">
+    <div class="sb-user">
+      <div class="sb-avatar">AM</div>
+      <div class="sb-user-info"><div class="sb-user-name">Arjun Mehta</div><div class="sb-user-role">Inventory Manager</div></div>
+      <button class="sb-logout" onclick="window.location.href='index.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Analytics Dashboard</div>
+    <span id="api-status" class="api-badge mock"><span class="api-dot"></span>Using demo data</span>
+    <div style="margin-left:4px;display:flex;gap:6px">
+      <select id="period-select" onchange="changePeriod(this.value)" style="padding:6px 10px;border-radius:var(--radius-sm);font-size:12.5px;font-family:var(--font-body);border:1px solid var(--border-strong);background:var(--card);color:var(--ink2);outline:none;cursor:pointer">
+        <option value="3">Last 3 months</option>
+        <option value="6" selected>Last 6 months</option>
+        <option value="12">Last 12 months</option>
+      </select>
+      <button onclick="loadAll()" style="display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border-strong);background:var(--card);color:var(--ink2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:14px;height:14px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card green">
+        <div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div class="kpi-num" id="kpi-products">—</div>
+        <div class="kpi-label">Total Products</div>
+      </div>
+      <div class="kpi-card red">
+        <div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="kpi-num" id="kpi-lowstock">—</div>
+        <div class="kpi-label">Low / Out of Stock</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-icon warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><path d="M7 7h.01"/></svg></div>
+        <div class="kpi-num" id="kpi-receipts">—</div>
+        <div class="kpi-label">Pending Receipts</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <div class="kpi-num" id="kpi-deliveries">—</div>
+        <div class="kpi-label">Pending Deliveries</div>
+      </div>
+      <div class="kpi-card gray">
+        <div class="kpi-icon gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg></div>
+        <div class="kpi-num" id="kpi-transfers">—</div>
+        <div class="kpi-label">Transfers Today</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="qa-grid">
+      <a class="qa-btn" href="receipts.html">
+        <div class="qa-icon" style="background:var(--success-pale);color:var(--success)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+        <span class="qa-label">New Receipt</span>
+      </a>
+      <a class="qa-btn" href="delivery.html">
+        <div class="qa-icon" style="background:var(--info-pale);color:var(--info)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <span class="qa-label">New Delivery</span>
+      </a>
+      <a class="qa-btn" href="adjustments.html">
+        <div class="qa-icon" style="background:var(--warn-pale);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-14 14-4-4z"/></svg></div>
+        <span class="qa-label">Adjust Stock</span>
+      </a>
+      <a class="qa-btn" href="movehistory.html">
+        <div class="qa-icon" style="background:#f0f0f0;color:#666"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/></svg></div>
+        <span class="qa-label">Move History</span>
+      </a>
+    </div>
+
+    <!-- Row 1: Monthly Receipts + Monthly Deliveries + Delivery Donut -->
+    <div class="chart-grid-3">
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Monthly Receipts</div><div class="chart-sub">Incoming stock validated</div></div>
+        </div>
+        <div class="chart-body"><canvas id="chart-receipts"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Monthly Deliveries</div><div class="chart-sub">Outgoing orders completed</div></div>
+        </div>
+        <div class="chart-body"><canvas id="chart-deliveries"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Delivery Performance</div><div class="chart-sub">On-time vs late</div></div>
+        </div>
+        <div class="donut-wrap">
+          <canvas class="donut-canvas" id="chart-perf"></canvas>
+          <div class="donut-legend">
+            <div>
+              <div class="legend-val" id="perf-ontime">—</div>
+              <div style="display:flex;align-items:center;gap:5px;margin-top:2px">
+                <div class="legend-dot" style="background:var(--success)"></div>
+                <div class="legend-lbl">On time</div>
+              </div>
+            </div>
+            <div>
+              <div class="legend-val" id="perf-late">—</div>
+              <div style="display:flex;align-items:center;gap:5px;margin-top:2px">
+                <div class="legend-dot" style="background:var(--danger)"></div>
+                <div class="legend-lbl">Late</div>
+              </div>
+            </div>
+            <div>
+              <div class="legend-val" id="perf-pct" style="color:var(--success)">—</div>
+              <div class="legend-lbl">On-time rate</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 2: Stock levels + Top products -->
+    <div class="chart-grid-21">
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Top Products Received</div><div class="chart-sub">Last 6 months by volume</div></div>
+        </div>
+        <div class="chart-body"><canvas id="chart-topproducts"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Current Stock Levels</div><div class="chart-sub">All products vs reorder threshold</div></div>
+        </div>
+        <div class="stock-bar-list" id="stock-bars"></div>
+      </div>
+    </div>
+
+    <!-- Row 3: Combined receipts+deliveries trend + Low stock alerts -->
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Stock Movement Trend</div><div class="chart-sub">Receipts vs Deliveries per month</div></div>
+        </div>
+        <div class="chart-body"><canvas id="chart-trend"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <div><div class="chart-title">Low Stock Alerts</div><div class="chart-sub">Items needing attention</div></div>
+          <a href="products.html" style="font-size:12.5px;color:var(--accent-light);text-decoration:none;font-weight:500">View all →</a>
+        </div>
+        <div class="alert-list" id="alert-list"></div>
+      </div>
+    </div>
+
+    <!-- Row 4: Recent operations -->
+    <div class="chart-card" style="margin-bottom:24px">
+      <div class="chart-head">
+        <div><div class="chart-title">Recent Operations</div><div class="chart-sub">Latest receipts and deliveries</div></div>
+        <a href="movehistory.html" style="font-size:12.5px;color:var(--accent-light);text-decoration:none;font-weight:500">Full history →</a>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Reference</th><th>Type</th><th>From → To</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="recent-ops"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ============================================================
+// CONFIG — change API_BASE to your server URL when backend runs
+// ============================================================
+const API_BASE = 'http://localhost:3000/api';
+const TOKEN    = localStorage.getItem('ci_token'); // set on login
+
+// Chart.js global defaults
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#7a7a7a';
+Chart.defaults.plugins.legend.display = false;
+
+const C = {
+  green:  '#1a7a4a', greenPale: 'rgba(26,122,74,0.12)',
+  blue:   '#1a56a0', bluePale:  'rgba(26,86,160,0.12)',
+  warn:   '#d97706', warnPale:  'rgba(217,119,6,0.12)',
+  danger: '#c0392b', dangerPale:'rgba(192,57,43,0.12)',
+  gray:   '#888780',
+};
+
+let charts = {};
+let currentPeriod = 6;
+
+// ============================================================
+// DATA LAYER — tries real API, falls back to mock data
+// ============================================================
+async function apiFetch(endpoint) {
+  try {
+    const res = await fetch(API_BASE + endpoint, {
+      headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}
+    });
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+    document.getElementById('api-status').className = 'api-badge live';
+    document.getElementById('api-status').innerHTML = '<span class="api-dot"></span>Live MySQL data';
+    return { data, live: true };
+  } catch {
+    return { data: null, live: false };
+  }
+}
+
+// ── Mock data generators ──────────────────────────────────
+function mockMonthlyData(months, min, max) {
+  return Array.from({ length: months }, () => Math.floor(Math.random() * (max - min + 1)) + min);
+}
+
+function getMonthLabels(n) {
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const result = [];
+  const now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    result.push(months[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2));
+  }
+  return result;
+}
+
+const MOCK = {
+  kpis: { total_products:7, low_stock:4, pending_receipts:3, pending_deliveries:5, internal_transfers:2 },
+  stockLevels: [
+    { name:'Steel Rods 10mm', sku:'STL-10', unit:'kg',  total_qty:0,    reorder_qty:50,  status:'out' },
+    { name:'Aluminium Sheets',sku:'ALU-SH', unit:'pcs', total_qty:0,    reorder_qty:20,  status:'out' },
+    { name:'Copper Wire',     sku:'CW-25',  unit:'m',   total_qty:3,    reorder_qty:30,  status:'low' },
+    { name:'Plastic Casing B',sku:'PC-B2',  unit:'pcs', total_qty:5,    reorder_qty:25,  status:'low' },
+    { name:'PVC Pipes 20mm',  sku:'PVC-20', unit:'m',   total_qty:820,  reorder_qty:100, status:'ok'  },
+    { name:'Rubber Gaskets',  sku:'RB-GK',  unit:'pcs', total_qty:1500, reorder_qty:200, status:'ok'  },
+    { name:'Iron Bolts M8',   sku:'IB-M8',  unit:'pcs', total_qty:2400, reorder_qty:500, status:'ok'  },
+  ],
+  performance: { total:19, on_time:16, late:3 },
+  topProducts: [
+    { name:'Steel Rods 10mm', total_received:450, unit:'kg'  },
+    { name:'Iron Bolts M8',   total_received:3200,unit:'pcs' },
+    { name:'Rubber Gaskets',  total_received:1800,unit:'pcs' },
+    { name:'PVC Pipes 20mm',  total_received:620, unit:'m'   },
+    { name:'Copper Wire',     total_received:180, unit:'m'   },
+    { name:'Aluminium Sheets',total_received:120, unit:'pcs' },
+    { name:'Plastic Casing B',total_received:80,  unit:'pcs' },
+  ],
+  recentOps: [
+    { ref:'REC/2024/0041', type:'Receipt',  from:'Steel Corp Ltd',      to:'Main Warehouse',  date:'Today',     status:'Ready'   },
+    { ref:'DEL/2024/0088', type:'Delivery', from:'Main Warehouse',      to:'Sharma Enterprises',date:'Today',   status:'Ready'   },
+    { ref:'INT/2024/0023', type:'Transfer', from:'Main Warehouse',      to:'Production Floor', date:'Today',    status:'Done'    },
+    { ref:'REC/2024/0040', type:'Receipt',  from:'Aluminium Works',     to:'Warehouse 2',      date:'Yesterday',status:'Done'    },
+    { ref:'DEL/2024/0087', type:'Delivery', from:'Main Warehouse',      to:'Patel Construction',date:'Yesterday',status:'Waiting'},
+    { ref:'ADJ/2024/0012', type:'Adjustment',from:'Production Floor',   to:'Production Floor', date:'Yesterday',status:'Done'    },
+  ],
+};
+
+// ============================================================
+// CHART BUILDERS
+// ============================================================
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function buildBarChart(id, labels, datasets, opts = {}) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: datasets.length > 1, position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false }, ticks: { stepSize: 1, font: { size: 11 } }, beginAtZero: true, ...opts.y },
+      },
+      ...opts.chart,
+    }
+  });
+}
+
+function buildLineChart(id, labels, datasets) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: true, position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } },
+        y: { grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false }, beginAtZero: true, ticks: { font: { size: 11 } } },
+      },
+      elements: { line: { tension: 0.4 }, point: { radius: 3, hoverRadius: 5 } },
+    }
+  });
+}
+
+function buildDonutChart(id, data, colors) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff', hoverOffset: 4 }] },
+    options: {
+      responsive: false, cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed } } },
+    }
+  });
+}
+
+function buildHorizontalBar(id, labels, data, colors) {
+  destroyChart(id);
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors || C.blue, borderRadius: 4 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.05)' }, border: { display: false }, beginAtZero: true, ticks: { font: { size: 10 } } },
+        y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } },
+      },
+    }
+  });
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderKPIs(d) {
+  document.getElementById('kpi-products').textContent   = d.total_products;
+  document.getElementById('kpi-lowstock').textContent   = d.low_stock;
+  document.getElementById('kpi-receipts').textContent   = d.pending_receipts;
+  document.getElementById('kpi-deliveries').textContent = d.pending_deliveries;
+  document.getElementById('kpi-transfers').textContent  = d.internal_transfers;
+}
+
+function renderReceiptsChart(rows, period) {
+  let labels, data;
+  if (rows) {
+    labels = rows.map(r => r.month);
+    data   = rows.map(r => r.total);
+  } else {
+    labels = getMonthLabels(period);
+    data   = mockMonthlyData(period, 2, 8);
+  }
+  buildBarChart('chart-receipts', labels, [{
+    label: 'Receipts', data, backgroundColor: C.greenPale, borderColor: C.green,
+    borderWidth: 2, borderRadius: 6,
+  }]);
+}
+
+function renderDeliveriesChart(rows, period) {
+  let labels, data;
+  if (rows) {
+    labels = rows.map(r => r.month);
+    data   = rows.map(r => r.total);
+  } else {
+    labels = getMonthLabels(period);
+    data   = mockMonthlyData(period, 3, 10);
+  }
+  buildBarChart('chart-deliveries', labels, [{
+    label: 'Deliveries', data, backgroundColor: C.bluePale, borderColor: C.blue,
+    borderWidth: 2, borderRadius: 6,
+  }]);
+}
+
+function renderTrendChart(recRows, delRows, period) {
+  const labels = getMonthLabels(period);
+  const recData = recRows ? recRows.map(r => r.total) : mockMonthlyData(period, 2, 8);
+  const delData = delRows ? delRows.map(r => r.total) : mockMonthlyData(period, 3, 10);
+  buildLineChart('chart-trend', labels, [
+    { label: 'Receipts',   data: recData, borderColor: C.green,  backgroundColor: C.greenPale, fill: true },
+    { label: 'Deliveries', data: delData, borderColor: C.blue,   backgroundColor: C.bluePale,  fill: true },
+  ]);
+}
+
+function renderPerformanceChart(d) {
+  const onTime = d?.on_time || 16;
+  const late   = d?.late    || 3;
+  const total  = onTime + late;
+  const pct    = total ? Math.round((onTime / total) * 100) : 0;
+  buildDonutChart('chart-perf', [onTime, late], [C.green, C.danger]);
+  document.getElementById('perf-ontime').textContent = onTime;
+  document.getElementById('perf-late').textContent   = late;
+  document.getElementById('perf-pct').textContent    = pct + '%';
+}
+
+function renderTopProducts(rows) {
+  const data = rows || MOCK.topProducts;
+  const labels  = data.map(r => r.name.length > 16 ? r.name.slice(0,15)+'…' : r.name);
+  const values  = data.map(r => r.total_received);
+  const colors  = values.map((_, i) => [C.green, C.blue, C.warn, '#7c3aed', C.gray, '#0891b2', C.danger][i % 7]);
+  buildHorizontalBar('chart-topproducts', labels, values, colors);
+}
+
+function renderStockBars(rows) {
+  const data = rows || MOCK.stockLevels;
+  const maxQty = Math.max(...data.map(r => Math.max(r.total_qty, r.reorder_qty)), 1);
+  const container = document.getElementById('stock-bars');
+  container.innerHTML = '';
+  data.forEach(r => {
+    const pct = Math.min((r.total_qty / maxQty) * 100, 100);
+    const cls = r.status === 'out' ? 'fill-out' : r.status === 'low' ? 'fill-low' : 'fill-ok';
+    const dot = r.status === 'out' ? '🔴' : r.status === 'low' ? '🟡' : '';
+    container.innerHTML += `
+      <div class="stock-bar-item">
+        <div class="stock-bar-top">
+          <span class="stock-bar-name">${dot} ${r.name}</span>
+          <span class="stock-bar-qty">${r.total_qty} ${r.unit}</span>
+        </div>
+        <div class="stock-bar-track">
+          <div class="stock-bar-fill ${cls}" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+  });
+}
+
+function renderAlerts(rows) {
+  const data = (rows || MOCK.stockLevels).filter(r => r.status !== 'ok').slice(0, 6);
+  const container = document.getElementById('alert-list');
+  container.innerHTML = '';
+  if (!data.length) { container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--ink3);font-size:13px">✓ All products are well stocked</div>'; return; }
+  data.forEach(r => {
+    const isOut = r.status === 'out';
+    container.innerHTML += `
+      <div class="alert-row">
+        <div class="alert-dot ${r.status}"></div>
+        <div class="alert-info">
+          <div class="alert-name">${r.name}</div>
+          <div class="alert-meta">SKU: ${r.sku} · Reorder at ${r.reorder_qty} ${r.unit}</div>
+        </div>
+        <span class="alert-qty" style="color:${isOut?'var(--danger)':'var(--warn)'}">${r.total_qty} ${r.unit}</span>
+      </div>`;
+  });
+}
+
+function renderRecentOps(ops) {
+  const data = ops || MOCK.recentOps;
+  const bmap = { Ready:'badge-ready', Done:'badge-done', Waiting:'badge-wait', Draft:'badge-draft' };
+  const tmap = { Receipt:'#e8f5ee|#1a7a4a', Delivery:'#e8f0fb|#1a56a0', Transfer:'#fef3c7|#d97706', Adjustment:'#f0f0f0|#666' };
+  const tbody = document.getElementById('recent-ops');
+  tbody.innerHTML = '';
+  data.forEach(r => {
+    const [bg, color] = (tmap[r.type] || '#f0f0f0|#666').split('|');
+    tbody.innerHTML += `<tr>
+      <td class="td-bold" style="font-family:monospace;font-size:12px">${r.ref}</td>
+      <td><span style="background:${bg};color:${color};padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:500">${r.type}</span></td>
+      <td style="font-size:13px;color:var(--ink3)">${r.from} → ${r.to}</td>
+      <td style="font-size:12.5px;color:var(--ink3)">${r.date}</td>
+      <td><span class="badge ${bmap[r.status]||'badge-draft'}">${r.status}</span></td>
+    </tr>`;
+  });
+}
+
+// ============================================================
+// MAIN LOAD FUNCTION
+// ============================================================
+async function loadAll() {
+  // Load KPIs
+  const kpiRes = await apiFetch('/analytics/kpis');
+  renderKPIs(kpiRes.data || MOCK.kpis);
+
+  // Load charts in parallel
+  const [recRes, delRes, perfRes, topRes, stockRes] = await Promise.all([
+    apiFetch('/analytics/monthly-receipts'),
+    apiFetch('/analytics/monthly-deliveries'),
+    apiFetch('/analytics/delivery-performance'),
+    apiFetch('/analytics/top-products'),
+    apiFetch('/analytics/stock-levels'),
+  ]);
+
+  renderReceiptsChart(recRes.data, currentPeriod);
+  renderDeliveriesChart(delRes.data, currentPeriod);
+  renderTrendChart(recRes.data, delRes.data, currentPeriod);
+  renderPerformanceChart(perfRes.data);
+  renderTopProducts(topRes.data);
+  renderStockBars(stockRes.data);
+  renderAlerts(stockRes.data);
+  renderRecentOps(null); // always from mock for now (no dedicated endpoint)
+}
+
+function changePeriod(val) {
+  currentPeriod = parseInt(val);
+  loadAll();
+}
+
+// Init
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — Products</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#0f0f0f;--ink2:#3a3a3a;--ink3:#7a7a7a;--ink4:#b0b0b0;--paper:#f7f5f0;--card:#ffffff;--accent:#1a3a2a;--accent-light:#2d6247;--accent-pale:#e8f0ec;--border:rgba(0,0,0,0.09);--border-strong:rgba(0,0,0,0.15);--danger:#c0392b;--danger-pale:#fdecea;--warn:#d97706;--warn-pale:#fef3c7;--success:#1a7a4a;--success-pale:#e8f5ee;--info:#1a56a0;--info-pale:#e8f0fb;--sidebar:220px;--font-display:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--radius:12px;--radius-sm:8px;--shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 16px rgba(0,0,0,0.05)}
+html,body{height:100%;font-family:var(--font-body);background:var(--paper);color:var(--ink);font-size:14px}
+.app{display:flex;height:100vh;overflow:hidden}
+/* sidebar same as dashboard */
+.sidebar{width:var(--sidebar);background:var(--accent);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;z-index:10}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sb-brand-icon{width:32px;height:32px;background:rgba(255,255,255,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.15);flex-shrink:0}
+.sb-brand-icon svg{width:16px;height:16px;color:#fff}
+.sb-brand-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.3px}
+.sb-section{padding:20px 12px 6px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.35);letter-spacing:0.08em;text-transform:uppercase}
+.sb-nav{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.sb-link{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:400;color:rgba(255,255,255,0.65);cursor:pointer;text-decoration:none;transition:background .15s,color .15s;border:none;background:none;width:100%;text-align:left}
+.sb-link svg{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.sb-link:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9)}
+.sb-link.active{background:rgba(255,255,255,0.13);color:#fff;font-weight:500}
+.sb-link.active svg{opacity:1}
+.sb-badge{margin-left:auto;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-size:10px;padding:1px 7px;border-radius:20px;font-weight:600}
+.sb-footer{margin-top:auto;padding:12px 8px 16px;border-top:1px solid rgba(255,255,255,0.08)}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .15s}
+.sb-user:hover{background:rgba(255,255,255,0.08)}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.sb-user-info{flex:1;min-width:0}
+.sb-user-name{font-size:13px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-user-role{font-size:11px;color:rgba(255,255,255,0.45)}
+.sb-logout{color:rgba(255,255,255,0.4);background:none;border:none;cursor:pointer;padding:2px;display:flex;align-items:center}
+.sb-logout svg{width:15px;height:15px}
+/* main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.topbar-title{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-0.4px;flex:1}
+.search-wrap{position:relative;width:240px}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3);pointer-events:none}
+.search-input{width:100%;padding:8px 12px 8px 34px;font-family:var(--font-body);font-size:13.5px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--paper);outline:none;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.search-input:focus{border-color:var(--accent-light);box-shadow:0 0 0 3px rgba(45,98,71,0.10);background:#fff}
+.search-input::placeholder{color:var(--ink4)}
+.tb-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:1px solid var(--border-strong);background:var(--card);color:var(--ink2)}
+.tb-btn svg{width:15px;height:15px}
+.tb-btn:hover{background:var(--paper)}
+.tb-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tb-btn.primary:hover{background:var(--accent-light)}
+.content{flex:1;overflow-y:auto;padding:24px 28px}
+/* toolbar row */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar-left{display:flex;align-items:center;gap:8px;flex:1}
+.filter-chip{padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;border:1px solid var(--border-strong);background:var(--card);color:var(--ink3);transition:all .15s}
+.filter-chip:hover{border-color:var(--accent-light);color:var(--accent)}
+.filter-chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filter-select{padding:5px 10px;border-radius:var(--radius-sm);font-size:12.5px;font-family:var(--font-body);border:1px solid var(--border-strong);background:var(--card);color:var(--ink2);outline:none;cursor:pointer}
+/* table */
+.section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.card-title{font-family:var(--font-display);font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-0.2px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 16px;font-size:11.5px;font-weight:600;color:var(--ink3);text-align:left;text-transform:uppercase;letter-spacing:0.05em;background:#fafafa;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#fafafa}
+tbody td{padding:12px 16px;font-size:13.5px;color:var(--ink2);vertical-align:middle}
+.td-bold{font-weight:500;color:var(--ink)}
+.td-mono{font-family:monospace;font-size:12px;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.badge-ok{background:var(--success-pale);color:var(--success)}
+.badge-low{background:var(--warn-pale);color:var(--warn)}
+.badge-out{background:var(--danger-pale);color:var(--danger)}
+.act-btn{background:none;border:none;cursor:pointer;padding:5px;border-radius:6px;color:var(--ink3);display:inline-flex;align-items:center;transition:background .15s,color .15s}
+.act-btn:hover{background:var(--paper);color:var(--ink)}
+.act-btn svg{width:15px;height:15px}
+/* modal overlay */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border-radius:16px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.18);animation:slideUp .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 16px;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:-0.3px}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--ink3);display:flex;align-items:center;padding:4px;border-radius:6px;transition:background .15s}
+.modal-close:hover{background:var(--paper)}
+.modal-close svg{width:18px;height:18px}
+.modal-body{padding:20px 24px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12.5px;font-weight:500;color:var(--ink2);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:9px 12px;font-family:var(--font-body);font-size:14px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--paper);outline:none;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent-light);background:#fff;box-shadow:0 0 0 3px rgba(45,98,71,0.10)}
+.field textarea{resize:vertical;min-height:72px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border)}
+.btn-cancel{padding:9px 18px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:none;font-family:var(--font-body);font-size:13.5px;cursor:pointer;color:var(--ink2);transition:background .15s}
+.btn-cancel:hover{background:var(--paper)}
+.btn-save{padding:9px 20px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font-display);font-size:13.5px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-save:hover{background:var(--accent-light)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="sb-brand"><div class="sb-brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h2M7 12h2M11 8h6M11 12h6"/></svg></div><span class="sb-brand-name">CoreInventory</span></div>
+  <div class="sb-section">Main</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+    <a class="sb-link active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12"/></svg>Products</a>
+  </div>
+  <div class="sb-section">Operations</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="receipts.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><path d="M7 7h.01"/></svg>Receipts<span class="sb-badge">3</span></a>
+    <a class="sb-link" href="delivery.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Delivery Orders<span class="sb-badge">5</span></a>
+    <a class="sb-link" href="adjustments.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 3 4 4-14 14-4-4z"/></svg>Adjustments</a>
+    <a class="sb-link" href="movehistory.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Move History</a>
+  </div>
+  <div class="sb-section">Configuration</div>
+  <div class="sb-nav">
+    <a class="sb-link" href="warehouse.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>Warehouse</a>
+    <a class="sb-link" href="location.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07M4.93 4.93A10 10 0 0 0 19.07 19.07"/></svg>Settings</a>
+  </div>
+  <div class="sb-footer"><div class="sb-user"><div class="sb-avatar">AM</div><div class="sb-user-info"><div class="sb-user-name">Arjun Mehta</div><div class="sb-user-role">Inventory Manager</div></div><button class="sb-logout" onclick="window.location.href='index.html'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div></div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Products</div>
+    <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input class="search-input" placeholder="Search by name or SKU…" oninput="filterTable(this.value)"></div>
+    <select class="filter-select"><option>All Categories</option><option>Raw Material</option><option>Electrical</option><option>Components</option><option>Fasteners</option><option>Plumbing</option><option>Sealing</option></select>
+    <select class="filter-select"><option>All Warehouses</option><option>Main Warehouse</option><option>Production Floor</option><option>Warehouse 2</option></select>
+    <button class="tb-btn primary" onclick="openModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Product</button>
+  </div>
+
+  <div class="content">
+    <div class="section-card">
+      <div class="card-header">
+        <div class="card-title">All Products <span style="font-size:12px;color:var(--ink3);font-weight:400;margin-left:8px" id="prod-count">7 products</span></div>
+        <div style="display:flex;gap:8px">
+          <span class="filter-chip active" onclick="filterStatus(this,'all')">All</span>
+          <span class="filter-chip" onclick="filterStatus(this,'ok')">In Stock</span>
+          <span class="filter-chip" onclick="filterStatus(this,'low')">Low Stock</span>
+          <span class="filter-chip" onclick="filterStatus(this,'out')">Out of Stock</span>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="prod-table">
+          <thead><tr>
+            <th>Product Name</th><th>SKU / Code</th><th>Category</th>
+            <th>Unit</th><th>On Hand</th><th>Free to Use</th>
+            <th>Warehouse</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody id="prod-body">
+            <tr data-status="out"><td class="td-bold">Steel Rods 10mm</td><td class="td-mono">STL-10</td><td>Raw Material</td><td>kg</td><td>0</td><td>0</td><td>Main Warehouse</td><td><span class="badge badge-out">Out of Stock</span></td><td><button class="act-btn" onclick="editRow(event,'Steel Rods 10mm','STL-10','Raw Material','kg','0','Main Warehouse')" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="out"><td class="td-bold">Aluminium Sheets</td><td class="td-mono">ALU-SH</td><td>Raw Material</td><td>pcs</td><td>0</td><td>0</td><td>Warehouse 2</td><td><span class="badge badge-out">Out of Stock</span></td><td><button class="act-btn" onclick="editRow(event,'Aluminium Sheets','ALU-SH','Raw Material','pcs','0','Warehouse 2')" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="low"><td class="td-bold">Copper Wire 2.5mm</td><td class="td-mono">CW-25</td><td>Electrical</td><td>m</td><td>3</td><td>3</td><td>Production Floor</td><td><span class="badge badge-low">Low Stock</span></td><td><button class="act-btn" onclick="editRow(event,'Copper Wire 2.5mm','CW-25','Electrical','m','3','Production Floor')" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="low"><td class="td-bold">Plastic Casing Type B</td><td class="td-mono">PC-B2</td><td>Components</td><td>pcs</td><td>5</td><td>2</td><td>Main Warehouse</td><td><span class="badge badge-low">Low Stock</span></td><td><button class="act-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="ok"><td class="td-bold">Iron Bolts M8</td><td class="td-mono">IB-M8</td><td>Fasteners</td><td>pcs</td><td>2,400</td><td>2,400</td><td>Main Warehouse</td><td><span class="badge badge-ok">In Stock</span></td><td><button class="act-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="ok"><td class="td-bold">PVC Pipes 20mm</td><td class="td-mono">PVC-20</td><td>Plumbing</td><td>m</td><td>820</td><td>780</td><td>Main Warehouse</td><td><span class="badge badge-ok">In Stock</span></td><td><button class="act-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+            <tr data-status="ok"><td class="td-bold">Rubber Gaskets</td><td class="td-mono">RB-GK</td><td>Sealing</td><td>pcs</td><td>1,500</td><td>1,500</td><td>Main Warehouse</td><td><span class="badge badge-ok">In Stock</span></td><td><button class="act-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-title">Add Product</div>
+      <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Product Name *</label><input id="f-name" type="text" placeholder="e.g. Steel Rods 10mm"></div>
+      <div class="field-row">
+        <div class="field"><label>SKU / Code *</label><input id="f-sku" type="text" placeholder="e.g. STL-10"></div>
+        <div class="field"><label>Category *</label>
+          <select id="f-cat"><option value="">Select category</option><option>Raw Material</option><option>Electrical</option><option>Components</option><option>Fasteners</option><option>Plumbing</option><option>Sealing</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Unit of Measure</label>
+          <select id="f-unit"><option>pcs</option><option>kg</option><option>m</option><option>litre</option><option>box</option></select>
+        </div>
+        <div class="field"><label>Initial Stock (optional)</label><input id="f-stock" type="number" placeholder="0" min="0"></div>
+      </div>
+      <div class="field"><label>Warehouse</label>
+        <select id="f-wh"><option>Main Warehouse</option><option>Production Floor</option><option>Warehouse 2</option></select>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="f-notes" placeholder="Optional description or notes…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let editMode=false;
+function openModal(){editMode=false;document.getElementById('modal-title').textContent='Add Product';document.querySelectorAll('.modal-body input, .modal-body textarea').forEach(i=>i.value='');document.getElementById('modal-overlay').classList.add('open')}
+function editRow(e,name,sku,cat,unit,stock,wh){e.stopPropagation();editMode=true;document.getElementById('modal-title').textContent='Edit Product';document.getElementById('f-name').value=name;document.getElementById('f-sku').value=sku;document.getElementById('f-cat').value=cat;document.getElementById('f-unit').value=unit;document.getElementById('f-stock').value=stock;document.getElementById('f-wh').value=wh;document.getElementById('modal-overlay').classList.add('open')}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
+function closeModalOutside(e){if(e.target===document.getElementById('modal-overlay'))closeModal()}
+function saveProduct(){
+  const name=document.getElementById('f-name').value.trim();
+  const sku=document.getElementById('f-sku').value.trim();
+  if(!name||!sku){alert('Name and SKU are required.');return;}
+  if(!editMode){
+    const tbody=document.getElementById('prod-body');
+    const stock=parseInt(document.getElementById('f-stock').value)||0;
+    const status=stock===0?'out':stock<10?'low':'ok';
+    const badge=status==='ok'?'badge-ok':status==='low'?'badge-low':'badge-out';
+    const label=status==='ok'?'In Stock':status==='low'?'Low Stock':'Out of Stock';
+    const tr=document.createElement('tr');tr.dataset.status=status;
+    tr.innerHTML=`<td class="td-bold">${name}</td><td class="td-mono">${sku}</td><td>${document.getElementById('f-cat').value}</td><td>${document.getElementById('f-unit').value}</td><td>${stock}</td><td>${stock}</td><td>${document.getElementById('f-wh').value}</td><td><span class="badge ${badge}">${label}</span></td><td><button class="act-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></td>`;
+    tbody.appendChild(tr);
+    document.getElementById('prod-count').textContent=tbody.querySelectorAll('tr').length+' products';
+  }
+  closeModal();
+}
+function filterTable(q){
+  const rows=document.querySelectorAll('#prod-body tr');
+  rows.forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())?'':'none'});
+}
+function filterStatus(el,status){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');
+  document.querySelectorAll('#prod-body tr').forEach(r=>{r.style.display=(status==='all'||r.dataset.status===status)?'':'none'});
+}
+</script>
+</body>
+</html>

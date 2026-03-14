@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoreInventory — Locations</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── CoreInventory Shared Styles ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0f0f0f; --ink2: #3a3a3a; --ink3: #7a7a7a; --ink4: #b0b0b0;
+  --paper: #f7f5f0; --card: #ffffff;
+  --accent: #1a3a2a; --accent-light: #2d6247; --accent-pale: #e8f0ec;
+  --border: rgba(0,0,0,0.09); --border-strong: rgba(0,0,0,0.15);
+  --danger: #c0392b; --danger-pale: #fdecea;
+  --warn: #d97706;  --warn-pale: #fef3c7;
+  --success: #1a7a4a; --success-pale: #e8f5ee;
+  --info: #1a56a0;  --info-pale: #e8f0fb;
+  --sidebar: 220px;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+  --shadow-lg: 0 2px 8px rgba(0,0,0,0.10), 0 20px 60px rgba(0,0,0,0.10);
+}
+
+html, body { height: 100%; font-family: var(--font-body); background: var(--paper); color: var(--ink); font-size: 14px; }
+
+/* ── App Shell ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ── */
+.sidebar { width: var(--sidebar); background: var(--accent); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; z-index: 10; }
+.sb-brand { display: flex; align-items: center; gap: 10px; padding: 22px 20px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sb-brand-icon { width: 32px; height: 32px; background: rgba(255,255,255,0.12); border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.15); flex-shrink: 0; }
+.sb-brand-icon svg { width: 16px; height: 16px; color: #fff; }
+.sb-brand-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+.sb-section { padding: 20px 12px 6px; font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.35); letter-spacing: 0.08em; text-transform: uppercase; }
+.sb-nav { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+.sb-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 400; color: rgba(255,255,255,0.65); cursor: pointer; text-decoration: none; transition: background .15s, color .15s; border: none; background: none; width: 100%; text-align: left; }
+.sb-link svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+.sb-link:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.9); }
+.sb-link.active { background: rgba(255,255,255,0.13); color: #fff; font-weight: 500; }
+.sb-link.active svg { opacity: 1; }
+.sb-badge { margin-left: auto; background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.8); font-size: 10px; padding: 1px 7px; border-radius: 20px; font-weight: 600; }
+.sb-footer { margin-top: auto; padding: 12px 8px 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+.sb-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; transition: background .15s; }
+.sb-user:hover { background: rgba(255,255,255,0.08); }
+.sb-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.sb-user-info { flex: 1; min-width: 0; }
+.sb-user-name { font-size: 13px; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-user-role { font-size: 11px; color: rgba(255,255,255,0.45); }
+.sb-logout { color: rgba(255,255,255,0.4); background: none; border: none; cursor: pointer; padding: 2px; display: flex; align-items: center; }
+.sb-logout:hover { color: rgba(255,255,255,0.8); }
+.sb-logout svg { width: 15px; height: 15px; }
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Topbar ── */
+.topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 58px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.topbar-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -0.4px; flex: 1; }
+.topbar-sub { font-size: 13px; color: var(--ink3); margin-left: 2px; }
+
+/* ── Search ── */
+.search-wrap { position: relative; width: 240px; }
+.search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink3); pointer-events: none; }
+.search-input { width: 100%; padding: 8px 12px 8px 34px; font-family: var(--font-body); font-size: 13.5px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--paper); outline: none; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+.search-input:focus { border-color: var(--accent-light); box-shadow: 0 0 0 3px rgba(45,98,71,0.10); background: #fff; }
+.search-input::placeholder { color: var(--ink4); }
+
+/* ── Buttons ── */
+.tb-btn { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; border: 1px solid var(--border-strong); background: var(--card); color: var(--ink2); }
+.tb-btn svg { width: 15px; height: 15px; }
+.tb-btn:hover { background: var(--paper); }
+.tb-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tb-btn.primary:hover { background: var(--accent-light); }
+.btn { padding: 9px 18px; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: none; color: var(--ink2); transition: all .15s; display: flex; align-items: center; gap: 6px; }
+.btn svg { width: 14px; height: 14px; }
+.btn:hover { background: var(--paper); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-light); }
+.btn-danger { color: var(--danger); border-color: rgba(192,57,43,0.3); }
+.btn-danger:hover { background: var(--danger-pale); }
+
+/* ── Content ── */
+.content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+/* ── Cards ── */
+.section-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
+.card-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.2px; }
+.card-action { font-size: 12.5px; color: var(--accent-light); cursor: pointer; font-weight: 500; }
+.card-action:hover { text-decoration: underline; }
+
+/* ── Table ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { padding: 10px 16px; font-size: 11.5px; font-weight: 600; color: var(--ink3); text-align: left; text-transform: uppercase; letter-spacing: 0.05em; background: #fafafa; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; cursor: pointer; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #fafafa; }
+tbody td { padding: 11px 16px; font-size: 13.5px; color: var(--ink2); vertical-align: middle; }
+.td-bold { font-weight: 500; color: var(--ink); }
+.td-mono { font-family: monospace; font-size: 12px; color: var(--ink3); }
+
+/* ── Badges ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.badge-done    { background: var(--success-pale); color: var(--success); } .badge-done::before    { background: var(--success); }
+.badge-ready   { background: var(--info-pale);    color: var(--info);    } .badge-ready::before   { background: var(--info); }
+.badge-wait    { background: var(--warn-pale);    color: var(--warn);    } .badge-wait::before    { background: var(--warn); }
+.badge-draft   { background: #f0f0f0;             color: #666;           } .badge-draft::before   { background: #999; }
+.badge-cancel  { background: var(--danger-pale);  color: var(--danger);  } .badge-cancel::before  { background: var(--danger); }
+.badge-ok  { background: var(--success-pale); color: var(--success); }
+.badge-low { background: var(--warn-pale);    color: var(--warn);    }
+.badge-out { background: var(--danger-pale);  color: var(--danger);  }
+.badge-in  { background: var(--success-pale); color: var(--success); }
+
+/* ── Filter chips ── */
+.filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: var(--card); color: var(--ink3); transition: all .15s; }
+.filter-chip:hover { border-color: var(--accent-light); color: var(--accent); }
+.filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.filter-select { padding: 5px 10px; border-radius: var(--radius-sm); font-size: 12.5px; font-family: var(--font-body); border: 1px solid var(--border-strong); background: var(--card); color: var(--ink2); outline: none; cursor: pointer; }
+
+/* ── Forms (modal / inline) ── */
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--ink3); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+.field input, .field select, .field textarea { width: 100%; padding: 9px 12px; font-family: var(--font-body); font-size: 13.5px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--paper); outline: none; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent-light); background: #fff; box-shadow: 0 0 0 3px rgba(45,98,71,0.10); }
+.field textarea { resize: vertical; min-height: 72px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* ── Modal ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(--card); border-radius: 16px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); animation: slideUp .3s cubic-bezier(.22,1,.36,1) both; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 16px; border-bottom: 1px solid var(--border); }
+.modal-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--ink3); display: flex; align-items: center; padding: 4px; border-radius: 6px; }
+.modal-close:hover { background: var(--paper); }
+.modal-close svg { width: 18px; height: 18px; }
+.modal-body { padding: 20px 24px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.btn-cancel { padding: 9px 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: none; font-family: var(--font-body); font-size: 13.5px; cursor: pointer; color: var(--ink2); }
+.btn-cancel:hover { background: var(--paper); }
+.btn-save { padding: 9px 20px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.btn-save:hover { background: var(--accent-light); }
+
+/* ── Action bar ── */
+.action-bar { background: var(--card); border-top: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.action-btns { display: flex; gap: 8px; }
+
+/* ── Two-panel layout ── */
+.two-panel { display: flex; flex: 1; overflow: hidden; }
+.list-panel { width: 380px; flex-shrink: 0; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: var(--card); }
+.list-head { padding: 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.list-scroll { flex: 1; overflow-y: auto; }
+.detail-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); }
+.detail-scroll { flex: 1; overflow-y: auto; padding: 24px; }
+
+/* ── List items ── */
+.list-item { padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; }
+.list-item:hover { background: #f9f9f9; }
+.list-item.active { background: var(--accent-pale); border-left: 3px solid var(--accent); }
+.li-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 4px; }
+.li-ref { font-size: 13.5px; font-weight: 600; color: var(--ink); font-family: var(--font-display); }
+.li-date { font-size: 11.5px; color: var(--ink3); }
+.li-sub { font-size: 12.5px; color: var(--ink3); margin-bottom: 6px; }
+
+/* ── Detail card ── */
+.detail-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+.detail-card-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.detail-card-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.info-cell { padding: 12px 20px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); }
+.info-cell:nth-child(even) { border-right: none; }
+.info-cell:nth-last-child(-n+2) { border-bottom: none; }
+.info-cell.full { grid-column: 1 / -1; border-right: none; }
+.info-label { font-size: 11.5px; color: var(--ink3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+.info-value { font-size: 13.5px; color: var(--ink); font-weight: 500; }
+
+/* ── Line items (in forms) ── */
+.lines-table { width: 100%; border-collapse: collapse; }
+.lines-table th { padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--ink3); text-align: left; text-transform: uppercase; background: #fafafa; border-bottom: 1px solid var(--border); }
+.lines-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.lines-table tr:last-child td { border-bottom: none; }
+.line-input { width: 100%; padding: 7px 10px; font-family: var(--font-body); font-size: 13px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--paper); outline: none; color: var(--ink); }
+.line-input:focus { border-color: var(--accent-light); background: #fff; box-shadow: 0 0 0 2px rgba(45,98,71,0.08); }
+.del-line { background: none; border: none; cursor: pointer; color: var(--ink3); padding: 4px; border-radius: 4px; display: flex; align-items: center; }
+.del-line:hover { color: var(--danger); }
+.del-line svg { width: 14px; height: 14px; }
+.add-line-btn { display: flex; align-items: center; gap: 6px; padding: 10px 16px; font-size: 13px; color: var(--accent-light); cursor: pointer; background: none; border: none; font-family: var(--font-body); font-weight: 500; }
+.add-line-btn svg { width: 15px; height: 15px; }
+
+/* ── Loader ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+
+/* ── Steps ── */
+.steps { display: flex; align-items: center; padding: 16px 20px; }
+.step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+.step:not(:last-child)::after { content: ''; position: absolute; top: 16px; left: 60%; width: 80%; height: 2px; background: var(--border); z-index: 0; }
+.step.done:not(:last-child)::after { background: var(--success); }
+.step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); background: var(--card); z-index: 1; position: relative; }
+.step.done .step-circle { background: var(--success); border-color: var(--success); color: #fff; }
+.step.active .step-circle { border-color: var(--accent); background: var(--accent-pale); color: var(--accent); }
+.step-circle svg { width: 14px; height: 14px; }
+.step-label { font-size: 11px; color: var(--ink3); margin-top: 6px; font-weight: 500; text-align: center; }
+.step.done .step-label { color: var(--success); }
+.step.active .step-label { color: var(--accent); font-weight: 600; }
+
+/* ── Alert banners ── */
+.alert-banner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 16px; }
+.alert-banner svg { width: 16px; height: 16px; flex-shrink: 0; }
+.alert-success { background: var(--success-pale); color: var(--success); border: 1px solid rgba(26,122,74,0.2); }
+.alert-warn    { background: var(--warn-pale);    color: var(--warn);    border: 1px solid rgba(217,119,6,0.2); }
+.alert-danger  { background: var(--danger-pale);  color: var(--danger);  border: 1px solid rgba(192,57,43,0.2); }
+
+</style>
+<style>
+.loc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 12px; margin-bottom: 24px; }
+.loc-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow .2s; }
+.loc-card:hover { box-shadow: var(--shadow); }
+.loc-card-head { display: flex; align-items: center; justify-content: space-between; }
+.loc-name { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--ink); }
+.loc-code { font-size: 11px; font-family: monospace; color: var(--ink3); background: var(--paper); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border); }
+.loc-wh { font-size: 12px; color: var(--ink3); display: flex; align-items: center; gap: 5px; }
+.loc-wh svg { width: 13px; height: 13px; }
+.loc-stats { display: flex; gap: 16px; }
+.loc-stat { text-align: center; }
+.loc-stat-num { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.loc-stat-lbl { font-size: 10px; color: var(--ink3); text-transform: uppercase; }
+.loc-actions { display: flex; gap: 6px; }
+.loc-btn { flex: 1; padding: 6px 10px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: none; color: var(--ink2); transition: all .15s; }
+.loc-btn:hover { background: var(--paper); }
+.loc-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.loc-btn.primary:hover { background: var(--accent-light); }
+.act-btn { background: none; border: none; cursor: pointer; padding: 4px; border-radius: 6px; color: var(--ink3); display: inline-flex; align-items: center; }
+.act-btn:hover { background: var(--paper); color: var(--ink); }
+.act-btn svg { width: 15px; height: 15px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="sidebar-root"></div>
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title">Locations</div>
+      <select class="filter-select" onchange="filterByWH(this.value)">
+        <option value="all">All Warehouses</option>
+        <option value="main">Main Warehouse</option>
+        <option value="prod">Production Floor</option>
+        <option value="wh2">Warehouse 2</option>
+      </select>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" placeholder="Search location…" oninput="filterLoc(this.value)">
+      </div>
+      <button class="tb-btn primary" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Location
+      </button>
+    </div>
+
+    <div class="content">
+      <div class="loc-grid" id="loc-grid">
+
+        <div class="loc-card" data-wh="main">
+          <div class="loc-card-head"><span class="loc-name">Rack A — Row 1</span><span class="loc-code">RA-R1</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Main Warehouse · Rack</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">142</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--warn)">3</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Rack A — Row 1','RA-R1','Main Warehouse','Rack')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="main">
+          <div class="loc-card-head"><span class="loc-name">Rack A — Row 2</span><span class="loc-code">RA-R2</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Main Warehouse · Rack</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">98</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--ink3)">0</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Rack A — Row 2','RA-R2','Main Warehouse','Rack')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="main">
+          <div class="loc-card-head"><span class="loc-name">Cold Storage</span><span class="loc-code">CS-01</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Main Warehouse · Cold Room</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">22</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--ink3)">0</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Cold Storage','CS-01','Main Warehouse','Cold Room')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="main">
+          <div class="loc-card-head"><span class="loc-name">Receiving Bay</span><span class="loc-code">RB-01</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Main Warehouse · Bay</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--ink3)">0</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--ink3)">0</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Receiving Bay','RB-01','Main Warehouse','Bay')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="prod">
+          <div class="loc-card-head"><span class="loc-name">Production Rack 1</span><span class="loc-code">PR-01</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Production Floor · Rack</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">87</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--danger)">2</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Production Rack 1','PR-01','Production Floor','Rack')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="prod">
+          <div class="loc-card-head"><span class="loc-name">Production Rack 2</span><span class="loc-code">PR-02</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Production Floor · Rack</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">43</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--warn)">1</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Production Rack 2','PR-02','Production Floor','Rack')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+        <div class="loc-card" data-wh="wh2">
+          <div class="loc-card-head"><span class="loc-name">Shelf B — WH2</span><span class="loc-code">SB-WH2</span></div>
+          <div class="loc-wh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>Warehouse 2 · Shelf</div>
+          <div class="loc-stats">
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--success)">66</div><div class="loc-stat-lbl">Products</div></div>
+            <div class="loc-stat"><div class="loc-stat-num" style="color:var(--warn)">5</div><div class="loc-stat-lbl">Low Stock</div></div>
+          </div>
+          <div class="loc-actions">
+            <button class="loc-btn" onclick="editLoc('Shelf B — WH2','SB-WH2','Warehouse 2','Shelf')">Edit</button>
+            <button class="loc-btn primary" onclick="window.location.href='products.html'">View Stock</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modal-title">Add Location</div>
+      <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Location Name *</label><input id="loc-name" type="text" placeholder="e.g. Rack B — Row 1"></div>
+      <div class="field-row">
+        <div class="field"><label>Short Code *</label><input id="loc-code" type="text" placeholder="e.g. RB-R1"></div>
+        <div class="field"><label>Type</label>
+          <select><option>Rack</option><option>Shelf</option><option>Bay</option><option>Cold Room</option><option>Floor</option><option>Other</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Warehouse *</label>
+        <select id="loc-wh"><option>Main Warehouse</option><option>Production Floor</option><option>Warehouse 2</option></select>
+      </div>
+      <div class="field"><label>Notes</label><textarea placeholder="Optional notes…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveLoc()">Save Location</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Shared sidebar - inject into any page
+function renderSidebar(activePage) {
+  const links = [
+    { id: 'dashboard', href: 'dashboard.html', label: 'Dashboard', icon: `<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>` },
+    { id: 'products', href: 'products.html', label: 'Products', icon: `<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12"/>` },
+  ];
+  const ops = [
+    { id: 'receipts',    href: 'receipts.html',    label: 'Receipts',        badge: '3', icon: `<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2z"/><path d="M7 7h.01"/>` },
+    { id: 'delivery',   href: 'delivery.html',    label: 'Delivery Orders',  badge: '5', icon: `<rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>` },
+    { id: 'adjustments',href: 'adjustments.html', label: 'Adjustments',     badge: '',  icon: `<path d="m16 3 4 4-14 14-4-4z"/><path d="M8.5 16.5 4 20l4-4"/>` },
+    { id: 'movehistory',href: 'movehistory.html', label: 'Move History',    badge: '',  icon: `<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>` },
+  ];
+  const cfg = [
+    { id: 'warehouse', href: 'warehouse.html', label: 'Warehouse', icon: `<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>` },
+    { id: 'location',  href: 'location.html',  label: 'Locations',  icon: `<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>` },
+  ];
+
+  function navLink(item) {
+    const active = item.id === activePage ? ' active' : '';
+    const badge = item.badge ? `<span class="sb-badge">${item.badge}</span>` : '';
+    return `<a class="sb-link${active}" href="${item.href}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${item.icon}</svg>${item.label}${badge}</a>`;
+  }
+
+  const html = `
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="sb-brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h2M7 12h2M11 8h6M11 12h6"/></svg></div>
+      <span class="sb-brand-name">CoreInventory</span>
+    </div>
+    <div class="sb-section">Main</div>
+    <div class="sb-nav">${links.map(navLink).join('')}</div>
+    <div class="sb-section">Operations</div>
+    <div class="sb-nav">${ops.map(navLink).join('')}</div>
+    <div class="sb-section">Configuration</div>
+    <div class="sb-nav">${cfg.map(navLink).join('')}</div>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar">AM</div>
+        <div class="sb-user-info">
+          <div class="sb-user-name">Arjun Mehta</div>
+          <div class="sb-user-role">Inventory Manager</div>
+        </div>
+        <button class="sb-logout" title="Logout" onclick="window.location.href='index.html'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>`;
+  document.getElementById('sidebar-root').innerHTML = html;
+}
+
+</script>
+<script>
+renderSidebar('location');
+function openModal() {
+  document.getElementById('modal-title').textContent = 'Add Location';
+  document.getElementById('loc-name').value = '';
+  document.getElementById('loc-code').value = '';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function editLoc(name, code, wh, type) {
+  document.getElementById('modal-title').textContent = 'Edit Location';
+  document.getElementById('loc-name').value = name;
+  document.getElementById('loc-code').value = code;
+  document.getElementById('loc-wh').value = wh;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function saveLoc() {
+  const name = document.getElementById('loc-name').value.trim();
+  const code = document.getElementById('loc-code').value.trim();
+  if (!name || !code) { alert('Name and code are required.'); return; }
+  closeModal();
+}
+function filterByWH(wh) {
+  document.querySelectorAll('#loc-grid .loc-card').forEach(c => {
+    c.style.display = (wh === 'all' || c.dataset.wh === wh) ? '' : 'none';
+  });
+}
+function filterLoc(q) {
+  document.querySelectorAll('#loc-grid .loc-card').forEach(c => {
+    c.style.display = c.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
